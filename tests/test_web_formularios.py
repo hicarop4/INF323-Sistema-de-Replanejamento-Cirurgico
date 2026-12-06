@@ -7,7 +7,14 @@ import pytest
 from ccreplan.dados_exemplo import centro_de_exemplo
 from ccreplan.replanejamento.ocorrencias import TipoOcorrencia
 from ccreplan.web.apresentacao import recursos_por_tipo
-from tests.apoio_web import AGORA, APLICAR_PRIMEIRA_OPCAO, AUSENCIA_DO_ANESTESISTA, DIA, JSON, texto
+from tests.apoio_web import (
+    AGORA,
+    APLICAR_PRIMEIRA_OPCAO,
+    AUSENCIA_DO_ANESTESISTA,
+    DIA,
+    JSON,
+    texto,
+)
 
 
 @pytest.mark.parametrize(
@@ -35,7 +42,9 @@ def test_periodo_afetado_em_inicio_e_fim_e_descricao_opcional(cliente):
 def test_formularios_sao_enviados_sem_recarregar_a_pagina(cliente):
     assert 'action="/ocorrencias" data-envio-sem-recarregar' in texto(cliente.get("/"))
     cliente.post("/ocorrencias", data=AUSENCIA_DO_ANESTESISTA)
-    assert 'action="/decisao" data-envio-sem-recarregar' in texto(cliente.get("/opcoes"))
+    assert 'action="/decisao" data-envio-sem-recarregar' in texto(
+        cliente.get("/opcoes")
+    )
 
 
 def test_ocorrencia_invalida_responde_aviso_sem_trocar_de_pagina(cliente):
@@ -49,7 +58,9 @@ def test_ocorrencia_invalida_responde_aviso_sem_trocar_de_pagina(cliente):
 def test_ocorrencia_sem_afetadas_responde_aviso(cliente):
     dados = {**AUSENCIA_DO_ANESTESISTA, "recurso": "sergio"}
     resposta = cliente.post("/ocorrencias", data=dados, headers=JSON)
-    assert resposta.get_json() == {"mensagem": "Nenhuma cirurgia afetada pela ocorrência."}
+    assert resposta.get_json() == {
+        "mensagem": "Nenhuma cirurgia afetada pela ocorrência."
+    }
 
 
 def test_ocorrencia_valida_indica_a_tela_de_opcoes(cliente):
@@ -68,7 +79,9 @@ def test_decisao_sem_justificativa_responde_aviso_e_mantem_a_tela(cliente):
 def test_decisao_aplicada_indica_o_inicio_com_a_confirmacao(cliente):
     cliente.post("/ocorrencias", data=AUSENCIA_DO_ANESTESISTA)
     dados = APLICAR_PRIMEIRA_OPCAO
-    assert cliente.post("/decisao", data=dados, headers=JSON).get_json() == {"proxima": "/"}
+    assert cliente.post("/decisao", data=dados, headers=JSON).get_json() == {
+        "proxima": "/"
+    }
     assert "Decisão registrada para auditoria" in texto(cliente.get("/"))
 
 
@@ -106,7 +119,11 @@ def test_tela_recebe_os_recursos_de_cada_tipo_para_filtrar_a_lista(cliente):
 
 @pytest.mark.parametrize(
     ("tipo", "recurso"),
-    [("SALA_INDISPONIVEL", "paulo"), ("ATRASO_CIRURGIA", "paulo"), ("ATRASO_CIRURGIA", "c1")],
+    [
+        ("SALA_INDISPONIVEL", "paulo"),
+        ("ATRASO_CIRURGIA", "paulo"),
+        ("ATRASO_CIRURGIA", "c1"),
+    ],
 )
 def test_recurso_que_nao_combina_com_o_tipo_e_recusado(cliente, tipo, recurso):
     dados = {**AUSENCIA_DO_ANESTESISTA, "tipo": tipo, "recurso": recurso}

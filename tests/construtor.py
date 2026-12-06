@@ -42,7 +42,9 @@ def _profissionais() -> dict[str, Profissional]:
         ("enf1", "Marcos Teixeira", Funcao.ENFERMEIRO),
         ("enf2", "Carla Dias", Funcao.ENFERMEIRO),
     ]
-    return {pid: Profissional(pid, nome, funcao, turno) for pid, nome, funcao in pessoas}
+    return {
+        pid: Profissional(pid, nome, funcao, turno) for pid, nome, funcao in pessoas
+    }
 
 
 def _procedimento_padrao() -> Procedimento:
@@ -50,7 +52,11 @@ def _procedimento_padrao() -> Procedimento:
         id="colecistectomia",
         nome="Colecistectomia",
         duracao_min=60,
-        equipe_minima=((Funcao.CIRURGIAO, 1), (Funcao.ANESTESISTA, 1), (Funcao.ENFERMEIRO, 1)),
+        equipe_minima=(
+            (Funcao.CIRURGIAO, 1),
+            (Funcao.ANESTESISTA, 1),
+            (Funcao.ENFERMEIRO, 1),
+        ),
         instrumentos=(("pinca", 2),),
         salas_permitidas=frozenset({"S1", "S2", "S3"}),
         higienizacao_min=30,
@@ -66,7 +72,9 @@ class Cenario:
     instrumentos: dict = field(
         default_factory=lambda: {"pinca": Instrumento("pinca", "Pinça Kelly", 4)}
     )
-    procedimentos: dict = field(default_factory=lambda: {"colecistectomia": _procedimento_padrao()})
+    procedimentos: dict = field(
+        default_factory=lambda: {"colecistectomia": _procedimento_padrao()}
+    )
     cirurgias: list = field(default_factory=list)
     indisponibilidades: list = field(default_factory=list)
 
@@ -85,11 +93,15 @@ class Cenario:
         return self
 
     def com_profissional(self, pid: str, nome: str, funcao: Funcao) -> "Cenario":
-        self.profissionais[pid] = Profissional(pid, nome, funcao, Turno(time(7), time(19)))
+        self.profissionais[pid] = Profissional(
+            pid, nome, funcao, Turno(time(7), time(19))
+        )
         return self
 
     def com_especialidade(self, pid: str, especialidade: str) -> "Cenario":
-        self.profissionais[pid] = replace(self.profissionais[pid], especialidade=especialidade)
+        self.profissionais[pid] = replace(
+            self.profissionais[pid], especialidade=especialidade
+        )
         return self
 
     def com_turno(self, pid: str, inicio: str, fim: str) -> "Cenario":
@@ -105,13 +117,18 @@ class Cenario:
         self.procedimentos[procedimento.id] = procedimento
         return self
 
-    def indisponivel(self, tipo: TipoRecurso, rid: str, periodo: Intervalo, quantidade: int = 1):
-        self.indisponibilidades.append(Indisponibilidade(tipo, rid, periodo, quantidade))
+    def indisponivel(
+        self, tipo: TipoRecurso, rid: str, periodo: Intervalo, quantidade: int = 1
+    ):
+        self.indisponibilidades.append(
+            Indisponibilidade(tipo, rid, periodo, quantidade)
+        )
         return self
 
     def construir(self) -> CentroCirurgico:
         pacientes = {
-            c.paciente_id: Paciente(c.paciente_id, c.paciente_id.upper()) for c in self.cirurgias
+            c.paciente_id: Paciente(c.paciente_id, c.paciente_id.upper())
+            for c in self.cirurgias
         }
         cadastros = Cadastros(
             salas=tuple(Sala(sid, f"Sala {sid[1:].zfill(2)}") for sid in self.salas),

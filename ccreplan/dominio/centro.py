@@ -73,7 +73,9 @@ class Indisponibilidades:
 
     def quantidade(self, instrumento_id: str, horario: Intervalo) -> int:
         afetam = (
-            i for i in self.itens if i.afeta(TipoRecurso.INSTRUMENTO, instrumento_id, horario)
+            i
+            for i in self.itens
+            if i.afeta(TipoRecurso.INSTRUMENTO, instrumento_id, horario)
         )
         return sum(i.quantidade for i in afetam)
 
@@ -119,7 +121,9 @@ class CentroCirurgico:
         return replace(self, cirurgias=cirurgias)
 
     def com_situacoes_em(self, momento: datetime) -> "CentroCirurgico":
-        cirurgias = tuple(c.com_situacao(c.situacao_em(momento)) for c in self.cirurgias)
+        cirurgias = tuple(
+            c.com_situacao(c.situacao_em(momento)) for c in self.cirurgias
+        )
         return replace(self, cirurgias=cirurgias)
 
     def horario_original(self, cid: str) -> Intervalo | None:
@@ -131,5 +135,9 @@ class CentroCirurgico:
             return self  # guarda sempre o primeiro horário
         return replace(self, adiamentos=(*self.adiamentos, (cid, original)))
 
-    def com_indisponibilidade(self, indisponibilidade: Indisponibilidade) -> "CentroCirurgico":
-        return replace(self, indisponibilidades=self.indisponibilidades.com(indisponibilidade))
+    def com_indisponibilidade(
+        self, indisponibilidade: Indisponibilidade
+    ) -> "CentroCirurgico":
+        return replace(
+            self, indisponibilidades=self.indisponibilidades.com(indisponibilidade)
+        )

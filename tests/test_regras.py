@@ -27,28 +27,42 @@ def test_cirurgia_completa_e_valida_em_todas_as_regras():
     assert resultado.valida
     assert resultado.violacoes == ()
 
+
 def test_falta_de_profissional_exigido_pelo_procedimento():
-    resultado = verificar(RegraEquipe(), Cenario().com_cirurgia("c1", equipe=("cir1", "enf1")))
+    resultado = verificar(
+        RegraEquipe(), Cenario().com_cirurgia("c1", equipe=("cir1", "enf1"))
+    )
     assert not resultado.valida
     assert "Falta anestesista na equipe" in resultado.violacoes
 
 
 def test_profissional_fora_do_turno():
-    cenario = Cenario().com_turno("anest1", "07:00", "08:30").com_cirurgia("c1", "08:00")
-    assert "Dr. Paulo Mendes fora do turno" in verificar(RegraEquipe(), cenario).violacoes
+    cenario = (
+        Cenario().com_turno("anest1", "07:00", "08:30").com_cirurgia("c1", "08:00")
+    )
+    assert (
+        "Dr. Paulo Mendes fora do turno" in verificar(RegraEquipe(), cenario).violacoes
+    )
 
 
 def test_profissional_com_ausencia_registrada():
     cenario = Cenario().com_cirurgia("c1", "08:00")
-    cenario.indisponivel(TipoRecurso.PROFISSIONAL, "anest1", intervalo("08:30", "10:00"))
-    assert "Dr. Paulo Mendes indisponível" in verificar(RegraEquipe(), cenario).violacoes
+    cenario.indisponivel(
+        TipoRecurso.PROFISSIONAL, "anest1", intervalo("08:30", "10:00")
+    )
+    assert (
+        "Dr. Paulo Mendes indisponível" in verificar(RegraEquipe(), cenario).violacoes
+    )
 
 
 def test_turno_terminando_junto_com_a_cirurgia_e_restricao_no_limite():
-    cenario = Cenario().com_turno("anest1", "07:00", "09:00").com_cirurgia("c1", "08:00")
+    cenario = (
+        Cenario().com_turno("anest1", "07:00", "09:00").com_cirurgia("c1", "08:00")
+    )
     resultado = verificar(RegraEquipe(), cenario)
     assert resultado.valida
     assert "turno de Dr. Paulo Mendes" in resultado.limites
+
 
 def test_sala_ocupada_no_mesmo_intervalo():
     cenario = Cenario().com_cirurgia("c0", "07:30", equipe=("cir2", "anest2", "enf2"))
@@ -57,7 +71,9 @@ def test_sala_ocupada_no_mesmo_intervalo():
 
 
 def test_profissional_em_duas_cirurgias_ao_mesmo_tempo():
-    cenario = Cenario().com_cirurgia("c0", "08:30", sala="S2").com_cirurgia("c1", "08:00")
+    cenario = (
+        Cenario().com_cirurgia("c0", "08:30", sala="S2").com_cirurgia("c1", "08:00")
+    )
     resultado = verificar(RegraConflitoDeHorario(), cenario)
     assert "Dra. Helena Rocha já está em outra cirurgia" in resultado.violacoes
 
@@ -85,7 +101,10 @@ def test_cirurgia_cancelada_nao_ocupa_recursos():
 # Sala permitida pelo procedimento e não bloqueada; paciente disponível.
 def test_sala_nao_permitida_para_o_procedimento():
     cenario = Cenario().com_cirurgia("c1", sala="S9")
-    assert "Procedimento não pode ser feito na sala S9" in verificar(RegraSala(), cenario).violacoes
+    assert (
+        "Procedimento não pode ser feito na sala S9"
+        in verificar(RegraSala(), cenario).violacoes
+    )
 
 
 def test_sala_bloqueada():
@@ -105,7 +124,9 @@ def test_instrumentos_insuficientes_somando_cirurgias_simultaneas():
     cenario = Cenario().com_estoque("pinca", 3)
     cenario.com_cirurgia("c0", "08:00", sala="S2", equipe=("cir2", "anest2", "enf2"))
     cenario.com_cirurgia("c1", "08:30")
-    assert "Pinça Kelly insuficiente" in verificar(RegraInstrumentos(), cenario).violacoes
+    assert (
+        "Pinça Kelly insuficiente" in verificar(RegraInstrumentos(), cenario).violacoes
+    )
 
 
 def test_instrumento_indisponivel_reduz_o_estoque():
@@ -113,11 +134,15 @@ def test_instrumento_indisponivel_reduz_o_estoque():
     cenario.indisponivel(
         TipoRecurso.INSTRUMENTO, "pinca", intervalo("07:00", "12:00"), quantidade=3
     )
-    assert "Pinça Kelly insuficiente" in verificar(RegraInstrumentos(), cenario).violacoes
+    assert (
+        "Pinça Kelly insuficiente" in verificar(RegraInstrumentos(), cenario).violacoes
+    )
 
 
 def test_estoque_exato_e_restricao_no_limite():
-    resultado = verificar(RegraInstrumentos(), Cenario().com_estoque("pinca", 2).com_cirurgia("c1"))
+    resultado = verificar(
+        RegraInstrumentos(), Cenario().com_estoque("pinca", 2).com_cirurgia("c1")
+    )
     assert resultado.valida
     assert "Pinça Kelly no limite" in resultado.limites
 
@@ -126,7 +151,8 @@ def test_cirurgia_comeca_antes_do_fim_da_higienizacao_anterior():
     cenario = Cenario().com_cirurgia("c0", "07:00", equipe=("cir2", "anest2", "enf2"))
     cenario.com_cirurgia("c1", "08:15")
     assert (
-        "Higienização da Sala 01 não cumprida" in verificar(RegraHigienizacao(), cenario).violacoes
+        "Higienização da Sala 01 não cumprida"
+        in verificar(RegraHigienizacao(), cenario).violacoes
     )
 
 
@@ -134,7 +160,8 @@ def test_cirurgia_atrapalha_a_higienizacao_antes_da_proxima():
     cenario = Cenario().com_cirurgia("c2", "09:15", equipe=("cir2", "anest2", "enf2"))
     cenario.com_cirurgia("c1", "08:00")
     assert (
-        "Higienização da Sala 01 não cumprida" in verificar(RegraHigienizacao(), cenario).violacoes
+        "Higienização da Sala 01 não cumprida"
+        in verificar(RegraHigienizacao(), cenario).violacoes
     )
 
 

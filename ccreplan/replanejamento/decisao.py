@@ -60,7 +60,9 @@ def decidir(
 ) -> CentroCirurgico:
     """Aplica a opção escolhida (ou nenhuma, se `indice` for None) e registra a decisão."""
     if not pedido.confirmado:
-        raise DecisaoInvalida("Nenhuma opção é aplicada sem a confirmação do funcionário")
+        raise DecisaoInvalida(
+            "Nenhuma opção é aplicada sem a confirmação do funcionário"
+        )
     justificativa = pedido.justificativa.strip()
     if not justificativa:
         raise DecisaoInvalida("Informe uma justificativa para a decisão")

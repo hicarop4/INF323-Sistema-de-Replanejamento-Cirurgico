@@ -60,7 +60,10 @@ def test_decisao_fica_registrada_no_banco(banco):
     assert registro.ocorrencia.descricao == "Atestado"
     assert registro.opcao_adotada == opcoes[0].descricao
     assert registro.opcoes == tuple(o.descricao for o in opcoes)
-    assert (registro.responsavel, registro.justificativa) == ("Ana Souza", "Dra. Lúcia livre")
+    assert (registro.responsavel, registro.justificativa) == (
+        "Ana Souza",
+        "Dra. Lúcia livre",
+    )
     assert registro.momento == as_11_30(DIA)
     assert not registro.rejeitada
 
@@ -100,7 +103,9 @@ def test_em_um_novo_dia_monta_a_programacao_de_hoje_e_mantem_a_auditoria(banco):
     create_app(banco=banco, relogio=lambda: as_11_30(DIA))
     decisao_tomada(banco)
     amanha = DIA + timedelta(days=1)
-    pagina = texto(create_app(banco=banco, relogio=lambda: as_11_30(amanha)).test_client().get("/"))
+    pagina = texto(
+        create_app(banco=banco, relogio=lambda: as_11_30(amanha)).test_client().get("/")
+    )
     assert "Hoje · 12/10/2026" in pagina
     assert "13:00–15:00 Artroplastia" in pagina
     assert "Dra. Lúcia livre" in pagina
@@ -117,8 +122,13 @@ def test_horario_original_da_adiada_e_salvo(banco):
     centro = centro_de_exemplo(DIA)
     c6 = centro.cirurgia("c6")
     adiada = c6.remarcada(c6.horario.deslocado(24 * 60))
-    banco.salvar_programacao(centro.com_cirurgia(adiada).com_adiamento("c6", c6.horario))
-    assert banco.carregar_programacao(cadastros_de_exemplo()).horario_original("c6") == c6.horario
+    banco.salvar_programacao(
+        centro.com_cirurgia(adiada).com_adiamento("c6", c6.horario)
+    )
+    assert (
+        banco.carregar_programacao(cadastros_de_exemplo()).horario_original("c6")
+        == c6.horario
+    )
 
 
 def test_banco_antigo_sem_a_tabela_de_adiamentos_continua_funcionando(tmp_path):
@@ -131,4 +141,7 @@ def test_banco_antigo_sem_a_tabela_de_adiamentos_continua_funcionando(tmp_path):
     con.close()
     banco = BancoDeDados(caminho)
     banco.salvar_programacao(centro_de_exemplo(DIA))
-    assert banco.carregar_programacao(cadastros_de_exemplo()).horario_original("c6") is None
+    assert (
+        banco.carregar_programacao(cadastros_de_exemplo()).horario_original("c6")
+        is None
+    )

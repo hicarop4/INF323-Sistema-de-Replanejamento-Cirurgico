@@ -23,7 +23,9 @@ class Movimento:
     @property
     def tempo_perdido_min(self) -> int:
         """Minutos de sala perdidos hoje: o atraso, ou a duração se a cirurgia sai do dia."""
-        saiu_do_dia = self.nova.horario.inicio.date() != self.original.horario.inicio.date()
+        saiu_do_dia = (
+            self.nova.horario.inicio.date() != self.original.horario.inicio.date()
+        )
         if saiu_do_dia or not self.nova.ocupa_recursos:
             return self.original.horario.duracao_min
         atraso = self.nova.horario.inicio - self.original.horario.inicio
@@ -31,7 +33,10 @@ class Movimento:
 
     @property
     def adia(self) -> bool:
-        return self.nova.ocupa_recursos and self.nova.horario.inicio > self.original.horario.inicio
+        return (
+            self.nova.ocupa_recursos
+            and self.nova.horario.inicio > self.original.horario.inicio
+        )
 
     @property
     def afeta_paciente(self) -> bool:
@@ -67,7 +72,9 @@ class Opcao:
         for movimento in self.movimentos:
             centro = centro.com_cirurgia(movimento.nova)
             if movimento.adia:
-                centro = centro.com_adiamento(movimento.original.id, movimento.original.horario)
+                centro = centro.com_adiamento(
+                    movimento.original.id, movimento.original.horario
+                )
         return centro
 
 
@@ -77,7 +84,9 @@ class Estrategia(Protocol):
 
 
 def _primeira_valida(candidatas, centro: CentroCirurgico, validador: Validador):
-    return next((c for c in candidatas if validador.e_valida(c, centro.com_cirurgia(c))), None)
+    return next(
+        (c for c in candidatas if validador.e_valida(c, centro.com_cirurgia(c))), None
+    )
 
 
 class SubstituirProfissional:
@@ -87,7 +96,8 @@ class SubstituirProfissional:
             cirurgia.com_equipe(cirurgia.equipe - {saindo.id} | {entrando.id})
             for saindo in map(centro.cadastros.profissional, sorted(cirurgia.equipe))
             for entrando in profissionais
-            if saindo.pode_ser_substituido_por(entrando) and entrando.id not in cirurgia.equipe
+            if saindo.pode_ser_substituido_por(entrando)
+            and entrando.id not in cirurgia.equipe
         )
         return _primeira_valida(candidatas, centro, validador)
 
@@ -151,19 +161,24 @@ class Plano:
             movimentos.append(Movimento(afetada, nova))
         if not self._tudo_valido(analise, centro, validador):
             return None
-        return Opcao(self.descricao, tuple(movimentos), _impacto(movimentos, centro, validador))
+        return Opcao(
+            self.descricao, tuple(movimentos), _impacto(movimentos, centro, validador)
+        )
 
     def _propor(self, cirurgia, centro, validador):
         propostas = (e.propor(cirurgia, centro, validador) for e in self.estrategias)
         return next((p for p in propostas if p is not None), None)
 
     @staticmethod
-    def _tudo_valido(analise: Analise, depois: CentroCirurgico, validador: Validador) -> bool:
+    def _tudo_valido(
+        analise: Analise, depois: CentroCirurgico, validador: Validador
+    ) -> bool:
         afetadas = {c.id for c in analise.afetadas}
         return all(
             validador.e_valida(c, depois)
             for c in depois.agendadas()
-            if c.id in afetadas or validador.e_valida(analise.centro.cirurgia(c.id), analise.centro)
+            if c.id in afetadas
+            or validador.e_valida(analise.centro.cirurgia(c.id), analise.centro)
         )
 
 
@@ -186,15 +201,20 @@ PLANOS_PADRAO = (
     Plano("Realocar em outra sala", (MudarDeSala(),)),
     Plano("Adiar no mesmo dia", (AdiarNoDia(),)),
     Plano(
-        "Realocar ou adiar no mesmo dia", (SubstituirProfissional(), MudarDeSala(), AdiarNoDia())
+        "Realocar ou adiar no mesmo dia",
+        (SubstituirProfissional(), MudarDeSala(), AdiarNoDia()),
     ),
     Plano("Adiar para outro dia", (AdiarParaOutroDia(),)),
 )
-PLANOS_CANCELAMENTO = (Plano("Cancelar cirurgias afetadas", (MudarSituacao(Situacao.CANCELADA),)),)
+PLANOS_CANCELAMENTO = (
+    Plano("Cancelar cirurgias afetadas", (MudarSituacao(Situacao.CANCELADA),)),
+)
 
 
 def gerar_opcoes(
-    analise: Analise, validador: Validador | None = None, planos: tuple[Plano, ...] = PLANOS_PADRAO
+    analise: Analise,
+    validador: Validador | None = None,
+    planos: tuple[Plano, ...] = PLANOS_PADRAO,
 ) -> list[Opcao]:
     if not analise.afetadas:
         return []

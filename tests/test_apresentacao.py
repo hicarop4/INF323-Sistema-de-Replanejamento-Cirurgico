@@ -26,7 +26,9 @@ def test_duracao_em_dias_horas_e_minutos_sem_unidades_zeradas(minutos, esperado)
 
 
 def test_tempo_de_sala_perdido_aparece_em_horas_e_minutos(cliente):
-    resposta = cliente.post("/ocorrencias", data=AUSENCIA_DO_ANESTESISTA, follow_redirects=True)
+    resposta = cliente.post(
+        "/ocorrencias", data=AUSENCIA_DO_ANESTESISTA, follow_redirects=True
+    )
     pagina = texto(resposta)
     substituir, adiar_120_min = "<strong>0 min</strong>", "<strong>2 h</strong>"
     assert f"Tempo de sala perdido: {substituir}" in pagina

@@ -25,7 +25,9 @@ def dia_cheio() -> Cenario:
 
 
 def test_opcoes_geradas_em_ate_30_segundos_num_dia_cheio():
-    atraso = Ocorrencia(TipoOcorrencia.ATRASO_CIRURGIA, "S1-0", intervalo("08:00", "08:40"))
+    atraso = Ocorrencia(
+        TipoOcorrencia.ATRASO_CIRURGIA, "S1-0", intervalo("08:00", "08:40")
+    )
     centro = dia_cheio().construir()
 
     inicio = perf_counter()

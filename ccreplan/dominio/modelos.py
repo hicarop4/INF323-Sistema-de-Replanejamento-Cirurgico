@@ -59,7 +59,11 @@ class Turno:
 
     def cobre(self, horario: Intervalo) -> bool:
         mesmo_dia = horario.inicio.date() == horario.fim.date()
-        return mesmo_dia and self.inicio <= horario.inicio.time() and horario.fim.time() <= self.fim
+        return (
+            mesmo_dia
+            and self.inicio <= horario.inicio.time()
+            and horario.fim.time() <= self.fim
+        )
 
     def acaba_em(self, horario: Intervalo) -> bool:
         return horario.fim.time() == self.fim
@@ -74,7 +78,10 @@ class Profissional:
     especialidade: str = ""
 
     def pode_ser_substituido_por(self, outro: "Profissional") -> bool:
-        mesma_area = (outro.funcao, outro.especialidade) == (self.funcao, self.especialidade)
+        mesma_area = (outro.funcao, outro.especialidade) == (
+            self.funcao,
+            self.especialidade,
+        )
         return outro.id != self.id and mesma_area
 
     def cobre(self, horario: Intervalo) -> bool:
@@ -110,7 +117,9 @@ class Indisponibilidade:
 
     def afeta(self, tipo: TipoRecurso, recurso_id: str, horario: Intervalo) -> bool:
         return (
-            self.tipo == tipo and self.recurso_id == recurso_id and self.periodo.sobrepoe(horario)
+            self.tipo == tipo
+            and self.recurso_id == recurso_id
+            and self.periodo.sobrepoe(horario)
         )
 
 
@@ -136,8 +145,12 @@ class Cirurgia:
             and self.horario.sobrepoe(outra.horario)
         )
 
-    def remarcada(self, horario: Intervalo | None = None, sala_id: str | None = None) -> "Cirurgia":
-        return replace(self, horario=horario or self.horario, sala_id=sala_id or self.sala_id)
+    def remarcada(
+        self, horario: Intervalo | None = None, sala_id: str | None = None
+    ) -> "Cirurgia":
+        return replace(
+            self, horario=horario or self.horario, sala_id=sala_id or self.sala_id
+        )
 
     def com_equipe(self, equipe: frozenset[str]) -> "Cirurgia":
         return replace(self, equipe=equipe)

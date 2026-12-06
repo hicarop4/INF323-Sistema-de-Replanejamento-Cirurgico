@@ -17,12 +17,20 @@ def test_dados_de_exemplo_sao_do_plano_basico_e_comecam_validos():
 
 def test_inicio_mostra_a_programacao_do_dia_por_sala(cliente):
     pagina = texto(cliente.get("/"))
-    for esperado in ("Sala 01", "Sala 02", "Sala 03", "Artroplastia", "Registrar ocorrência"):
+    for esperado in (
+        "Sala 01",
+        "Sala 02",
+        "Sala 03",
+        "Artroplastia",
+        "Registrar ocorrência",
+    ):
         assert esperado in pagina
 
 
 def test_registrar_ocorrencia_mostra_as_opcoes_ordenadas(cliente):
-    resposta = cliente.post("/ocorrencias", data=AUSENCIA_DO_ANESTESISTA, follow_redirects=True)
+    resposta = cliente.post(
+        "/ocorrencias", data=AUSENCIA_DO_ANESTESISTA, follow_redirects=True
+    )
     pagina = texto(resposta)
     assert "Opções de replanejamento" in pagina
     assert "Opção A" in pagina
@@ -86,7 +94,11 @@ def test_hover_da_programacao_mostra_paciente_e_equipe(cliente):
 
 
 def test_periodo_afetado_pode_durar_dias_ou_meses(cliente):
-    licenca = {**AUSENCIA_DO_ANESTESISTA, "fim": "2026-11-15T18:00", "descricao": "Licença"}
+    licenca = {
+        **AUSENCIA_DO_ANESTESISTA,
+        "fim": "2026-11-15T18:00",
+        "descricao": "Licença",
+    }
     pagina = texto(cliente.post("/ocorrencias", data=licenca, follow_redirects=True))
     assert "Período: 11/10/2026 11:30 a 15/11/2026 18:00" in pagina
     assert "Substituir profissional" in pagina
@@ -108,7 +120,9 @@ def test_programacao_de_exemplo_e_montada_no_dia_pedido():
 
 def test_opcao_de_adiar_mostra_para_qual_dia(cliente):
     pagina = texto(
-        cliente.post("/ocorrencias", data=AUSENCIA_DO_ANESTESISTA, follow_redirects=True)
+        cliente.post(
+            "/ocorrencias", data=AUSENCIA_DO_ANESTESISTA, follow_redirects=True
+        )
     )
     # 12/10 e 13/10 já têm cirurgias na Sala 02 nesse horário; o primeiro dia livre é 14/10
     assert "Artroplastia L.M.: 13:00 Sala 02 → 14/10 13:00 Sala 02" in pagina
@@ -116,7 +130,11 @@ def test_opcao_de_adiar_mostra_para_qual_dia(cliente):
 
 def test_programacao_mostra_os_proximos_3_dias(cliente):
     pagina = texto(cliente.get("/"))
-    for titulo in ("Hoje · 11/10/2026", "Amanhã · 12/10/2026", "Depois de amanhã · 13/10/2026"):
+    for titulo in (
+        "Hoje · 11/10/2026",
+        "Amanhã · 12/10/2026",
+        "Depois de amanhã · 13/10/2026",
+    ):
         assert titulo in pagina
     amanha = pagina.split("Amanhã · 12/10/2026")[1].split("Depois de amanhã")[0]
     assert "08:00–10:00 Artroplastia" in amanha
@@ -130,7 +148,9 @@ def test_replanejamento_funciona_para_cirurgias_de_outro_dia(cliente):
         "inicio": "2026-10-12T07:00",
         "fim": "2026-10-12T12:00",
     }
-    pagina = texto(cliente.post("/ocorrencias", data=sala_amanha, follow_redirects=True))
+    pagina = texto(
+        cliente.post("/ocorrencias", data=sala_amanha, follow_redirects=True)
+    )
     assert "Opções de replanejamento" in pagina
     assert "12/10 08:00 Sala 02 Artroplastia" in pagina
 

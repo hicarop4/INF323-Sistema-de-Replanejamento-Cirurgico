@@ -1,13 +1,29 @@
 from datetime import datetime, timedelta
 
-from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request
+from flask import (
+    Blueprint,
+    current_app,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+)
 
 from ccreplan.dados_exemplo import RESPONSAVEL
 from ccreplan.dominio.tempo import Intervalo
 from ccreplan.replanejamento.decisao import DecisaoInvalida, PedidoDeDecisao, decidir
 from ccreplan.replanejamento.ocorrencias import Ocorrencia, TipoOcorrencia, analisar
-from ccreplan.replanejamento.opcoes import PLANOS_CANCELAMENTO, PLANOS_PADRAO, gerar_opcoes
-from ccreplan.web.apresentacao import proximos_dias, recurso_combina_com_o_tipo, recursos_por_tipo
+from ccreplan.replanejamento.opcoes import (
+    PLANOS_CANCELAMENTO,
+    PLANOS_PADRAO,
+    gerar_opcoes,
+)
+from ccreplan.web.apresentacao import (
+    proximos_dias,
+    recurso_combina_com_o_tipo,
+    recursos_por_tipo,
+)
 
 rotas = Blueprint("rotas", __name__)
 PERIODO_PADRAO = timedelta(hours=2)
@@ -51,7 +67,9 @@ def _ler_ocorrencia(form) -> Ocorrencia | None:
     recurso = form.get("recurso", "").strip()
     if not recurso:
         return None
-    return Ocorrencia(tipo, recurso, periodo, form.get("descricao", "").strip(), quantidade)
+    return Ocorrencia(
+        tipo, recurso, periodo, form.get("descricao", "").strip(), quantidade
+    )
 
 
 @rotas.before_request
@@ -82,11 +100,15 @@ def registrar_ocorrencia():
         return _avisar(aviso, "/")
     clinica = _clinica()
     if not recurso_combina_com_o_tipo(ocorrencia, clinica.centro):
-        return _avisar("O recurso escolhido não corresponde ao tipo de ocorrência.", "/")
+        return _avisar(
+            "O recurso escolhido não corresponde ao tipo de ocorrência.", "/"
+        )
     analise = analisar(ocorrencia, clinica.centro)
     if not analise.afetadas:
         return _avisar("Nenhuma cirurgia afetada pela ocorrência.", "/", status=200)
-    planos = PLANOS_CANCELAMENTO if request.form.get("acao") == "cancelar" else PLANOS_PADRAO
+    planos = (
+        PLANOS_CANCELAMENTO if request.form.get("acao") == "cancelar" else PLANOS_PADRAO
+    )
     clinica.pendente = (analise, gerar_opcoes(analise, planos=planos))
     return _seguir_para("/opcoes")
 
@@ -98,7 +120,11 @@ def opcoes():
         return redirect("/")
     analise, lista = clinica.pendente
     return render_template(
-        "opcoes.html", analise=analise, opcoes=lista, responsavel=RESPONSAVEL, centro=clinica.centro
+        "opcoes.html",
+        analise=analise,
+        opcoes=lista,
+        responsavel=RESPONSAVEL,
+        centro=clinica.centro,
     )
 
 
@@ -108,9 +134,14 @@ def decisao():
     if clinica.pendente is None:
         return redirect("/")
     analise, lista = clinica.pendente
-    indice = None if request.form.get("acao") == "rejeitar" else int(request.form["opcao"])
+    indice = (
+        None if request.form.get("acao") == "rejeitar" else int(request.form["opcao"])
+    )
     pedido = PedidoDeDecisao(
-        RESPONSAVEL, request.form.get("justificativa", ""), _agora(), "confirmado" in request.form
+        RESPONSAVEL,
+        request.form.get("justificativa", ""),
+        _agora(),
+        "confirmado" in request.form,
     )
     try:
         clinica.atualizar(decidir(analise, lista, indice, pedido, clinica.banco))

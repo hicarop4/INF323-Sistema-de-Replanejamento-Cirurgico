@@ -54,7 +54,9 @@ class Ocorrencia:
     def _atrasar(self, centro: CentroCirurgico) -> CentroCirurgico:
         cirurgia = centro.cirurgia(self.recurso_id)
         horario = cirurgia.horario.estendido(self.periodo.duracao_min)
-        return centro.com_cirurgia(cirurgia.remarcada(horario).com_situacao(Situacao.EM_ANDAMENTO))
+        return centro.com_cirurgia(
+            cirurgia.remarcada(horario).com_situacao(Situacao.EM_ANDAMENTO)
+        )
 
 
 @dataclass(frozen=True)

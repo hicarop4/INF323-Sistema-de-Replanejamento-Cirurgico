@@ -54,7 +54,10 @@ def test_decisao_registra_tudo_para_auditoria(cenario):
     assert decisao.ocorrencia == analise.ocorrencia
     assert decisao.opcoes == tuple(opcoes)
     assert decisao.escolhida == opcoes[0]
-    assert (decisao.responsavel, decisao.justificativa) == ("Ana Souza", "Sala 02 livre no horário")
+    assert (decisao.responsavel, decisao.justificativa) == (
+        "Ana Souza",
+        "Sala 02 livre no horário",
+    )
     assert decisao.momento == hora("09:05")
 
 
@@ -75,4 +78,6 @@ def test_decisao_registrada_nao_pode_ser_alterada(cenario):
 def test_registro_de_auditoria_nao_permite_excluir():
     auditoria = RegistroAuditoria()
     assert isinstance(auditoria.decisoes(), tuple)
-    assert not any(hasattr(auditoria, nome) for nome in ("remover", "excluir", "alterar", "limpar"))
+    assert not any(
+        hasattr(auditoria, nome) for nome in ("remover", "excluir", "alterar", "limpar")
+    )

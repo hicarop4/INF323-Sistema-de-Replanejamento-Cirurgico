@@ -16,8 +16,14 @@ DIA_TODO = intervalo("07:00", "19:00")
 
 def analise_de_atraso():
     """A cirurgia anterior atrasa e a seguinte precisa mudar."""
-    cenario = Cenario().com_cirurgia("c1", "08:00").com_cirurgia("c2", "09:30", equipe=OUTRA_EQUIPE)
-    atraso = Ocorrencia(TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("09:00", "09:20"))
+    cenario = (
+        Cenario()
+        .com_cirurgia("c1", "08:00")
+        .com_cirurgia("c2", "09:30", equipe=OUTRA_EQUIPE)
+    )
+    atraso = Ocorrencia(
+        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("09:00", "09:20")
+    )
     return analisar(atraso, cenario.construir())
 
 
@@ -49,7 +55,9 @@ def test_todas_as_opcoes_geradas_sao_validas():
     validador = Validador()
     for opcao in gerar_opcoes(analise):
         depois = opcao.aplicar_em(analise.centro)
-        assert all(validador.e_valida(c, depois) for c in depois.agendadas()), opcao.descricao
+        assert all(validador.e_valida(c, depois) for c in depois.agendadas()), (
+            opcao.descricao
+        )
 
 
 def test_opcoes_repetidas_aparecem_uma_vez_so():
@@ -82,8 +90,12 @@ def test_pacientes_afetados_conta_cada_cirurgia_remarcada():
 def test_plano_que_nao_consegue_realocar_todas_as_cirurgias_e_descartado():
     cenario = Cenario()
     procedimento = cenario.procedimentos["colecistectomia"]
-    cenario.com_procedimento(replace(procedimento, salas_permitidas=frozenset({"S1", "S2"})))
-    cenario.com_cirurgia("c1", "08:00").com_cirurgia("c2", "08:00", sala="S2", equipe=OUTRA_EQUIPE)
+    cenario.com_procedimento(
+        replace(procedimento, salas_permitidas=frozenset({"S1", "S2"}))
+    )
+    cenario.com_cirurgia("c1", "08:00").com_cirurgia(
+        "c2", "08:00", sala="S2", equipe=OUTRA_EQUIPE
+    )
     sala = Ocorrencia(TipoOcorrencia.SALA_INDISPONIVEL, "S1", DIA_TODO)
     opcoes = gerar_opcoes(analisar(sala, cenario.construir()))
     assert [o.descricao for o in opcoes] == ["Adiar para outro dia"]
@@ -95,14 +107,18 @@ def test_adiar_para_outro_dia_sugere_o_dia_seguinte_no_mesmo_horario_e_sala():
     assert nova.horario == intervalo("09:30", "10:30").deslocado(24 * 60)
     assert nova.sala_id == "S1"
     assert nova.situacao is Situacao.AGENDADA
-    assert adiar.impacto.tempo_sala_perdido_min == 60  # o que se perde é o horário de hoje
+    assert (
+        adiar.impacto.tempo_sala_perdido_min == 60
+    )  # o que se perde é o horário de hoje
 
 
 def test_adiar_para_outro_dia_pula_os_dias_em_que_o_recurso_continua_indisponivel():
     cenario = Cenario().com_cirurgia("c1", "08:00")
     tres_dias = Intervalo(hora("07:00"), hora("19:00") + timedelta(days=2))
     sala = Ocorrencia(TipoOcorrencia.SALA_INDISPONIVEL, "S1", tres_dias)
-    adiar = por_descricao(gerar_opcoes(analisar(sala, cenario.construir())), "Adiar para outro dia")
+    adiar = por_descricao(
+        gerar_opcoes(analisar(sala, cenario.construir())), "Adiar para outro dia"
+    )
     assert adiar.movimentos[0].nova.horario.inicio == hora("08:00") + timedelta(days=3)
 
 
@@ -135,10 +151,14 @@ def test_plano_descarta_proposta_que_quebra_outra_cirurgia():
 
 def test_substituto_precisa_ter_a_mesma_especialidade():
     cenario = (
-        Cenario().com_especialidade("cir1", "ortopedia").com_especialidade("cir2", "obstetrícia")
+        Cenario()
+        .com_especialidade("cir1", "ortopedia")
+        .com_especialidade("cir2", "obstetrícia")
     )
     cenario.com_cirurgia("c1", "08:00")
-    ausencia = Ocorrencia(TipoOcorrencia.AUSENCIA_PROFISSIONAL, "cir1", intervalo("07:00", "12:00"))
+    ausencia = Ocorrencia(
+        TipoOcorrencia.AUSENCIA_PROFISSIONAL, "cir1", intervalo("07:00", "12:00")
+    )
     opcoes = gerar_opcoes(analisar(ausencia, cenario.construir()))
     assert "Substituir profissional" not in [o.descricao for o in opcoes]
 
@@ -148,7 +168,11 @@ def test_adiar_guarda_o_horario_original_e_mudar_de_sala_nao():
     opcoes = gerar_opcoes(analise)
 
     def original_depois_de(descricao):
-        return por_descricao(opcoes, descricao).aplicar_em(analise.centro).horario_original("c2")
+        return (
+            por_descricao(opcoes, descricao)
+            .aplicar_em(analise.centro)
+            .horario_original("c2")
+        )
 
     assert original_depois_de("Adiar no mesmo dia") == intervalo("09:30", "10:30")
     assert original_depois_de("Adiar para outro dia") == intervalo("09:30", "10:30")

@@ -1,7 +1,4 @@
-"""Programação simulada da Clínica São Lucas, no plano Básico (até 3 salas). """
-
-
-
+"""Programação simulada da Clínica São Lucas, no plano Básico (até 3 salas)."""
 
 from datetime import date, datetime, time, timedelta
 
@@ -20,7 +17,12 @@ from ccreplan.dominio.tempo import Intervalo
 
 RESPONSAVEL = "Ana Souza"
 
-C, A, E, INS = Funcao.CIRURGIAO, Funcao.ANESTESISTA, Funcao.ENFERMEIRO, Funcao.INSTRUMENTADOR
+C, A, E, INS = (
+    Funcao.CIRURGIAO,
+    Funcao.ANESTESISTA,
+    Funcao.ENFERMEIRO,
+    Funcao.INSTRUMENTADOR,
+)
 EQUIPE_BASICA = ((C, 1), (A, 1), (E, 1))
 TODAS_AS_SALAS = frozenset({"S1", "S2", "S3"})
 

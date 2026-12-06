@@ -44,7 +44,9 @@ class RegraEquipe:
 
     @staticmethod
     def _faltas(cirurgia: Cirurgia, centro: CentroCirurgico) -> Verificacao:
-        presentes = Counter(centro.cadastros.profissional(pid).funcao for pid in cirurgia.equipe)
+        presentes = Counter(
+            centro.cadastros.profissional(pid).funcao for pid in cirurgia.equipe
+        )
         exigidas = centro.procedimento_de(cirurgia).equipe_minima
         return Verificacao(
             tuple(
@@ -80,7 +82,9 @@ class RegraConflitoDeHorario:
         return Verificacao(_sem_repeticao(violacoes))
 
     @staticmethod
-    def _conflitos(cirurgia: Cirurgia, outra: Cirurgia, centro: CentroCirurgico) -> list[str]:
+    def _conflitos(
+        cirurgia: Cirurgia, outra: Cirurgia, centro: CentroCirurgico
+    ) -> list[str]:
         cadastros = centro.cadastros
         conflitos = [
             f"{cadastros.profissional(pid).nome} já está em outra cirurgia"
@@ -102,7 +106,9 @@ class RegraSala:
         violacoes = []
         if not centro.procedimento_de(cirurgia).permite_sala(sala.id):
             violacoes.append(f"Procedimento não pode ser feito na sala {sala.nome}")
-        if centro.indisponibilidades.bloqueia(TipoRecurso.SALA, sala.id, cirurgia.horario):
+        if centro.indisponibilidades.bloqueia(
+            TipoRecurso.SALA, sala.id, cirurgia.horario
+        ):
             violacoes.append(f"{sala.nome} indisponível")
         return Verificacao(tuple(violacoes))
 
@@ -147,7 +153,9 @@ class RegraHigienizacao:
         nome_sala = centro.cadastros.sala(cirurgia.sala_id).nome
         violacoes, limites = [], []
         for outra in centro.na_mesma_sala(cirurgia):
-            anterior, seguinte = sorted((cirurgia, outra), key=lambda c: c.horario.inicio)
+            anterior, seguinte = sorted(
+                (cirurgia, outra), key=lambda c: c.horario.inicio
+            )
             folga = anterior.horario.minutos_ate(seguinte.horario.inicio)
             exigido = centro.procedimento_de(anterior).higienizacao_min
             if 0 <= folga < exigido:
@@ -172,7 +180,9 @@ class Validador:
         self._regras = regras
 
     def verificar(self, cirurgia: Cirurgia, centro: CentroCirurgico) -> Verificacao:
-        return sum((regra.verificar(cirurgia, centro) for regra in self._regras), Verificacao())
+        return sum(
+            (regra.verificar(cirurgia, centro) for regra in self._regras), Verificacao()
+        )
 
     def e_valida(self, cirurgia: Cirurgia, centro: CentroCirurgico) -> bool:
         return self.verificar(cirurgia, centro).valida

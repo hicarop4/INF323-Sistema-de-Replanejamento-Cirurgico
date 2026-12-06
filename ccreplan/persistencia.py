@@ -96,8 +96,12 @@ class BancoDeDados:
     def carregar_programacao(self, cadastros: Cadastros) -> CentroCirurgico | None:
         with self._transacao() as con:
             cirurgias = con.execute("SELECT * FROM cirurgias ORDER BY rowid").fetchall()
-            bloqueios = con.execute("SELECT * FROM indisponibilidades ORDER BY rowid").fetchall()
-            adiamentos = con.execute("SELECT * FROM adiamentos ORDER BY rowid").fetchall()
+            bloqueios = con.execute(
+                "SELECT * FROM indisponibilidades ORDER BY rowid"
+            ).fetchall()
+            adiamentos = con.execute(
+                "SELECT * FROM adiamentos ORDER BY rowid"
+            ).fetchall()
         if not cirurgias:
             return None
         return CentroCirurgico(
@@ -109,7 +113,9 @@ class BancoDeDados:
 
     def registrar(self, decisao: Decisao) -> None:
         ocorrencia = decisao.ocorrencia
-        opcoes = json.dumps([_opcao_em_dicionario(o) for o in decisao.opcoes], ensure_ascii=False)
+        opcoes = json.dumps(
+            [_opcao_em_dicionario(o) for o in decisao.opcoes], ensure_ascii=False
+        )
         with self._transacao() as con:
             con.execute(
                 "INSERT INTO decisoes (momento, tipo_ocorrencia, recurso_id, periodo_inicio,"
@@ -160,7 +166,9 @@ def _linha_da_indisponibilidade(i: Indisponibilidade) -> tuple:
 
 def _indisponibilidade(linha) -> Indisponibilidade:
     tipo, recurso, inicio, fim, quantidade = linha
-    return Indisponibilidade(TipoRecurso[tipo], recurso, _intervalo(inicio, fim), quantidade)
+    return Indisponibilidade(
+        TipoRecurso[tipo], recurso, _intervalo(inicio, fim), quantidade
+    )
 
 
 def _opcao_em_dicionario(opcao: Opcao) -> dict:
@@ -179,9 +187,23 @@ def _opcao_em_dicionario(opcao: Opcao) -> dict:
 
 
 def _decisao(linha) -> DecisaoRegistrada:
-    _, momento, tipo, recurso, inicio, fim, descricao, quantidade, adotada, opcoes, *pessoa = linha
+    (
+        _,
+        momento,
+        tipo,
+        recurso,
+        inicio,
+        fim,
+        descricao,
+        quantidade,
+        adotada,
+        opcoes,
+        *pessoa,
+    ) = linha
     ocorrencia = Ocorrencia(
         TipoOcorrencia[tipo], recurso, _intervalo(inicio, fim), descricao, quantidade
     )
     nomes = tuple(o["descricao"] for o in json.loads(opcoes))
-    return DecisaoRegistrada(datetime.fromisoformat(momento), ocorrencia, adotada, nomes, *pessoa)
+    return DecisaoRegistrada(
+        datetime.fromisoformat(momento), ocorrencia, adotada, nomes, *pessoa
+    )
