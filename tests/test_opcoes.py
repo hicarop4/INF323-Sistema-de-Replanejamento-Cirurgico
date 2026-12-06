@@ -3,11 +3,21 @@
 from dataclasses import replace
 from datetime import timedelta
 
-from ccreplan.dominio.modelos import Situacao, TipoRecurso
+from ccreplan.dominio.modelos import (
+    Funcao,
+    RequisitoEspecialidade,
+    Situacao,
+    TipoRecurso,
+)
 from ccreplan.dominio.regras import Validador
 from ccreplan.dominio.tempo import Intervalo
 from ccreplan.replanejamento.ocorrencias import Ocorrencia, TipoOcorrencia, analisar
-from ccreplan.replanejamento.opcoes import PLANOS_CANCELAMENTO, Plano, gerar_opcoes
+from ccreplan.replanejamento.opcoes import (
+    PLANOS_CANCELAMENTO,
+    Plano,
+    SubstituirProfissional,
+    gerar_opcoes,
+)
 from tests.construtor import Cenario, hora, intervalo
 
 OUTRA_EQUIPE = ("cir2", "anest2", "enf2")
@@ -77,6 +87,35 @@ def test_substituir_profissional_e_a_opcao_de_menor_impacto_na_ausencia():
     assert melhor.impacto.tempo_sala_perdido_min == 0
     assert melhor.impacto.pacientes_afetados == 0
     assert melhor.movimentos[0].nova.equipe == {"cir1", "anest2", "enf1"}
+
+
+def test_substituicao_considera_especialista_exigido_pelo_procedimento():
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(
+            procedimento,
+            especialidades_exigidas=(
+                RequisitoEspecialidade(
+                    (
+                        (Funcao.CIRURGIAO, "ortopedia"),
+                        (Funcao.CIRURGIAO, "neurocirurgia"),
+                    )
+                ),
+            ),
+        )
+    )
+    cenario.com_especialidade("cir1", "cirurgia geral")
+    cenario.com_especialidade("cir2", "neurocirurgia")
+    cenario.com_cirurgia("c1")
+    centro = cenario.construir()
+
+    substituida = SubstituirProfissional().propor(
+        centro.cirurgia("c1"), centro, Validador()
+    )
+
+    assert substituida is not None
+    assert substituida.equipe == {"cir2", "anest1", "enf1"}
 
 
 def test_pacientes_afetados_conta_cada_cirurgia_remarcada():

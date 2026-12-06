@@ -1,11 +1,22 @@
 """Regras de validação do agendamento, reaproveitadas pelo replanejamento ."""
 
+from dataclasses import replace
 from datetime import time, timedelta
 
-from ccreplan.dominio.modelos import Situacao, TipoRecurso, Turno
+import pytest
+
+from ccreplan.dados_exemplo import cadastros_de_exemplo
+from ccreplan.dominio.modelos import (
+    Funcao,
+    RequisitoEspecialidade,
+    Situacao,
+    TipoRecurso,
+    Turno,
+)
 from ccreplan.dominio.regras import (
     RegraConflitoDeHorario,
     RegraEquipe,
+    RegraEspecialidadeProcedimento,
     RegraHigienizacao,
     RegraInstrumentos,
     RegraPaciente,
@@ -34,6 +45,180 @@ def test_falta_de_profissional_exigido_pelo_procedimento():
     )
     assert not resultado.valida
     assert "Falta anestesista na equipe" in resultado.violacoes
+
+
+@pytest.mark.parametrize(
+    ("alternativas", "quantidade", "mensagem"),
+    [
+        (((Funcao.CIRURGIAO, "ortopedia"),), 0, "quantidade de especialistas"),
+        (((Funcao.CIRURGIAO, "ortopedia"),), -1, "quantidade de especialistas"),
+        (((Funcao.CIRURGIAO, ""),), 1, "especialidade exigida não pode ser vazia"),
+        (((Funcao.CIRURGIAO, "   "),), 1, "especialidade exigida não pode ser vazia"),
+        ((), 1, "ao menos uma alternativa"),
+        (
+            (
+                (Funcao.CIRURGIAO, "ortopedia"),
+                (Funcao.CIRURGIAO, " ORTOPEDIA "),
+            ),
+            1,
+            "não pode repetir uma alternativa",
+        ),
+    ],
+)
+def test_procedimento_rejeita_requisito_de_especialidade_invalido(
+    alternativas, quantidade, mensagem
+):
+    with pytest.raises(ValueError, match=mensagem):
+        RequisitoEspecialidade(
+            alternativas=alternativas,
+            quantidade=quantidade,
+        )
+
+
+def test_catalogo_exemplo_inclui_caso_sem_especialidade_alternativas_e_equipes_mistas():
+    procedimentos = {
+        procedimento.id: procedimento
+        for procedimento in cadastros_de_exemplo().procedimentos
+    }
+
+    assert procedimentos["exemplo_sem_especialidade"].especialidades_exigidas == ()
+    alternativa = procedimentos["exemplo_ortopedia_ou_neurocirurgia"]
+    assert alternativa.especialidades_exigidas[0].alternativas == (
+        (Funcao.CIRURGIAO, "ortopedia"),
+        (Funcao.CIRURGIAO, "neurocirurgia"),
+    )
+    assert len(procedimentos["exemplo_dois_urologistas"].especialidades_exigidas) == 1
+    assert len(procedimentos["exemplo_geral_e_vascular"].especialidades_exigidas) == 2
+
+
+def test_procedimento_rejeita_perfil_repetido_em_requisitos_separados():
+    procedimento = Cenario().procedimentos["colecistectomia"]
+    requisito = RequisitoEspecialidade(((Funcao.CIRURGIAO, "ortopedia"),))
+
+    with pytest.raises(ValueError, match="não pode aparecer em mais de uma exigência"):
+        replace(procedimento, especialidades_exigidas=(requisito, requisito))
+
+
+def test_especialista_exigido_pelo_procedimento_atende_a_regra():
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(
+            procedimento,
+            especialidades_exigidas=(
+                RequisitoEspecialidade(((Funcao.CIRURGIAO, "ortopedia"),)),
+            ),
+        )
+    )
+    cenario.com_especialidade("cir1", "Ortopedia")
+    cenario.com_cirurgia("c1")
+
+    assert verificar(RegraEspecialidadeProcedimento(), cenario).valida
+
+
+def test_profissional_da_funcao_correta_mas_especialidade_errada_e_rejeitado():
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(
+            procedimento,
+            especialidades_exigidas=(
+                RequisitoEspecialidade(((Funcao.CIRURGIAO, "ortopedia"),)),
+            ),
+        )
+    )
+    cenario.com_especialidade("cir1", "cirurgia geral")
+    cenario.com_cirurgia("c1")
+
+    resultado = verificar(RegraEspecialidadeProcedimento(), cenario)
+    assert not resultado.valida
+    assert resultado.violacoes == (
+        (
+            "É exigido 1 profissional com um destes perfis: cirurgião com "
+            "especialidade em ortopedia; a equipe tem 0"
+        ),
+    )
+    centro = cenario.construir()
+    assert not Validador().e_valida(centro.cirurgia("c1"), centro)
+
+
+def test_requisito_com_alternativas_aceita_qualquer_uma_delas():
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(
+            procedimento,
+            especialidades_exigidas=(
+                RequisitoEspecialidade(
+                    (
+                        (Funcao.CIRURGIAO, "ortopedia"),
+                        (Funcao.CIRURGIAO, "neurocirurgia"),
+                    )
+                ),
+            ),
+        )
+    )
+    cenario.com_especialidade("cir1", "neurocirurgia")
+    cenario.com_cirurgia("c1")
+
+    assert verificar(RegraEspecialidadeProcedimento(), cenario).valida
+
+
+def test_requisitos_de_especialidades_distintas_sao_cumulativos():
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(
+            procedimento,
+            equipe_minima=((Funcao.CIRURGIAO, 2), *procedimento.equipe_minima[1:]),
+            especialidades_exigidas=(
+                RequisitoEspecialidade(((Funcao.CIRURGIAO, "cirurgia geral"),)),
+                RequisitoEspecialidade(((Funcao.CIRURGIAO, "ortopedia"),)),
+            ),
+        )
+    )
+    cenario.com_especialidade("cir1", "cirurgia geral")
+    cenario.com_especialidade("cir2", "ortopedia")
+    cenario.com_cirurgia("c1", equipe=("cir1", "cir2", "anest1", "enf1"))
+
+    assert verificar(RegraEspecialidadeProcedimento(), cenario).valida
+
+
+def test_requisito_de_quantidade_exige_dois_profissionais_da_especialidade():
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(
+            procedimento,
+            especialidades_exigidas=(
+                RequisitoEspecialidade(((Funcao.CIRURGIAO, "urologia"),), quantidade=2),
+            ),
+        )
+    )
+    cenario.com_especialidade("cir1", "urologia")
+    cenario.com_especialidade("cir2", "urologia")
+    cenario.com_cirurgia("c1", equipe=("cir1", "cir2", "anest1", "enf1"))
+
+    assert verificar(RegraEspecialidadeProcedimento(), cenario).valida
+
+
+def test_requisito_de_quantidade_rejeita_equipe_com_apenas_um_especialista():
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(
+            procedimento,
+            especialidades_exigidas=(
+                RequisitoEspecialidade(((Funcao.CIRURGIAO, "urologia"),), quantidade=2),
+            ),
+        )
+    )
+    cenario.com_especialidade("cir1", "urologia")
+    cenario.com_cirurgia("c1")
+
+    resultado = verificar(RegraEspecialidadeProcedimento(), cenario)
+    assert not resultado.valida
+    assert "a equipe tem 1" in resultado.violacoes[0]
 
 
 def test_profissional_fora_do_turno():

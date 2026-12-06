@@ -72,6 +72,33 @@ class RegraEquipe:
         return Verificacao(tuple(violacoes), tuple(limites))
 
 
+class RegraEspecialidadeProcedimento:
+    """A equipe inclui profissionais com as especialidades exigidas pelo procedimento."""
+
+    def verificar(self, cirurgia: Cirurgia, centro: CentroCirurgico) -> Verificacao:
+        procedimento = centro.procedimento_de(cirurgia)
+        equipe = tuple(centro.cadastros.profissional(pid) for pid in cirurgia.equipe)
+        violacoes = []
+        for requisito in procedimento.especialidades_exigidas:
+            presentes = sum(requisito.aceita(profissional) for profissional in equipe)
+            if presentes >= requisito.quantidade:
+                continue
+            perfis = " ou ".join(
+                f"{funcao.value} com especialidade em {especialidade}"
+                for funcao, especialidade in requisito.alternativas
+            )
+            substantivo = (
+                "profissional" if requisito.quantidade == 1 else "profissionais"
+            )
+            verbo = "É exigido" if requisito.quantidade == 1 else "São exigidos"
+            violacoes.append(
+                f"{verbo} {requisito.quantidade} {substantivo} com um destes perfis: "
+                f"{perfis}; "
+                f"a equipe tem {presentes}"
+            )
+        return Verificacao(tuple(violacoes))
+
+
 class RegraConflitoDeHorario:
     """Sala, profissionais e paciente não podem estar em duas cirurgias ao mesmo tempo."""
 
@@ -167,6 +194,7 @@ class RegraHigienizacao:
 
 REGRAS_PADRAO: tuple[Regra, ...] = (
     RegraEquipe(),
+    RegraEspecialidadeProcedimento(),
     RegraConflitoDeHorario(),
     RegraSala(),
     RegraPaciente(),

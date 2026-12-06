@@ -92,6 +92,37 @@ class Profissional:
 
 
 @dataclass(frozen=True)
+class RequisitoEspecialidade:
+    """Quantidade mínima de profissionais que atendam a pelo menos uma alternativa."""
+
+    alternativas: tuple[tuple[Funcao, str], ...]
+    quantidade: int = 1
+
+    def __post_init__(self):
+        if not self.alternativas:
+            raise ValueError("O requisito deve ter ao menos uma alternativa")
+        if self.quantidade <= 0:
+            raise ValueError("A quantidade de especialistas deve ser positiva")
+
+        perfis = set()
+        for funcao, especialidade in self.alternativas:
+            if not especialidade.strip():
+                raise ValueError("A especialidade exigida não pode ser vazia")
+            perfil = (funcao, especialidade.strip().casefold())
+            if perfil in perfis:
+                raise ValueError("O requisito não pode repetir uma alternativa")
+            perfis.add(perfil)
+
+    def aceita(self, profissional: Profissional) -> bool:
+        return any(
+            profissional.funcao is funcao
+            and profissional.especialidade.strip().casefold()
+            == especialidade.strip().casefold()
+            for funcao, especialidade in self.alternativas
+        )
+
+
+@dataclass(frozen=True)
 class Procedimento:
     id: str
     nome: str
@@ -100,6 +131,18 @@ class Procedimento:
     instrumentos: tuple[tuple[str, int], ...]
     salas_permitidas: frozenset[str]
     higienizacao_min: int
+    especialidades_exigidas: tuple[RequisitoEspecialidade, ...] = ()
+
+    def __post_init__(self):
+        perfis = set()
+        for requisito in self.especialidades_exigidas:
+            for funcao, especialidade in requisito.alternativas:
+                perfil = (funcao, especialidade.strip().casefold())
+                if perfil in perfis:
+                    raise ValueError(
+                        "Um perfil não pode aparecer em mais de uma exigência"
+                    )
+                perfis.add(perfil)
 
     def permite_sala(self, sala_id: str) -> bool:
         return sala_id in self.salas_permitidas

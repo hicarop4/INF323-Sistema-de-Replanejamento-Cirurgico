@@ -10,6 +10,7 @@ from ccreplan.dominio.modelos import (
     Paciente,
     Procedimento,
     Profissional,
+    RequisitoEspecialidade,
     Sala,
     Turno,
 )
@@ -24,6 +25,7 @@ C, A, E, INS = (
     Funcao.INSTRUMENTADOR,
 )
 EQUIPE_BASICA = ((C, 1), (A, 1), (E, 1))
+EQUIPE_COM_DOIS_CIRURGIOES = ((C, 2), (A, 1), (E, 1))
 TODAS_AS_SALAS = frozenset({"S1", "S2", "S3"})
 
 
@@ -77,6 +79,11 @@ def cadastros_de_exemplo() -> Cadastros:
         ("rafael", "Dr. Rafael Costa", C, "ginecologia e obstetrícia"),
         ("carlos", "Dr. Carlos Lima", C, "ortopedia"),
         ("marina", "Dra. Marina Duarte", C, "neurocirurgia"),
+        ("tiago", "Dr. Tiago Nunes", C, "urologia"),
+        ("camila", "Dra. Camila Reis", C, "urologia"),
+        ("lucas", "Dr. Lucas Matos", C, "oftalmologia"),
+        ("sara", "Dra. Sara Gomes", C, "otorrinolaringologia"),
+        ("eduardo", "Dr. Eduardo Vilela", C, "cirurgia vascular"),
         ("paulo", "Dr. Paulo Mendes", A, ""),
         ("lucia", "Dra. Lúcia Faria", A, ""),
         ("sergio", "Dr. Sérgio Lopes", A, ""),
@@ -90,15 +97,49 @@ def cadastros_de_exemplo() -> Cadastros:
     ]
     procedimentos = [
         Procedimento("colecistectomia", "Colecistectomia", 90, EQUIPE_BASICA,
-                     (("pinca", 2),), TODAS_AS_SALAS, 30),
+                     (("pinca", 2),), TODAS_AS_SALAS, 30,
+                     (RequisitoEspecialidade(((C, "cirurgia geral"),)),)),
         Procedimento("herniorrafia", "Herniorrafia", 60, EQUIPE_BASICA,
-                     (("afastador", 1),), TODAS_AS_SALAS, 30),
+                     (("afastador", 1),), TODAS_AS_SALAS, 30,
+                     (RequisitoEspecialidade(((C, "cirurgia geral"),)),)),
         Procedimento("cesariana", "Cesariana", 60, (*EQUIPE_BASICA, (INS, 1)),
-                     (("pinca", 2),), frozenset({"S1", "S3"}), 30),
+                     (("pinca", 2),), frozenset({"S1", "S3"}), 30,
+                     (RequisitoEspecialidade(((C, "ginecologia e obstetrícia"),)),)),
         Procedimento("artroplastia", "Artroplastia", 120, (*EQUIPE_BASICA, (INS, 1)),
-                     (("afastador", 1), ("porta-agulha", 2)), frozenset({"S2", "S3"}), 60),
+                     (("afastador", 1), ("porta-agulha", 2)), frozenset({"S2", "S3"}), 60,
+                     (RequisitoEspecialidade(((C, "ortopedia"),)),)),
         Procedimento("microdiscectomia", "Microdiscectomia", 120, (*EQUIPE_BASICA, (INS, 1)),
-                     (("afastador", 1),), frozenset({"S2", "S3"}), 30),
+                     (("afastador", 1),), frozenset({"S2", "S3"}), 30,
+                     (RequisitoEspecialidade(((C, "neurocirurgia"),)),)),
+        Procedimento("exemplo_sem_especialidade", "Exemplo: sem especialidade específica",
+                     60, EQUIPE_BASICA, (("pinca", 1),), TODAS_AS_SALAS, 30),
+        Procedimento("exemplo_urologia", "Exemplo: urologia", 60, EQUIPE_BASICA,
+                     (("pinca", 1),), TODAS_AS_SALAS, 30,
+                     (RequisitoEspecialidade(((C, "urologia"),)),)),
+        Procedimento("exemplo_oftalmologia", "Exemplo: oftalmologia", 60, EQUIPE_BASICA,
+                     (("pinca", 1),), TODAS_AS_SALAS, 30,
+                     (RequisitoEspecialidade(((C, "oftalmologia"),)),)),
+        Procedimento("exemplo_otorrinolaringologia", "Exemplo: otorrinolaringologia",
+                     60, EQUIPE_BASICA, (("pinca", 1),), TODAS_AS_SALAS, 30,
+                     (RequisitoEspecialidade(((C, "otorrinolaringologia"),)),)),
+        Procedimento("exemplo_cirurgia_vascular", "Exemplo: cirurgia vascular",
+                     60, EQUIPE_BASICA, (("pinca", 1),), TODAS_AS_SALAS, 30,
+                     (RequisitoEspecialidade(((C, "cirurgia vascular"),)),)),
+        Procedimento("exemplo_ortopedia_ou_neurocirurgia",
+                     "Exemplo: ortopedia ou neurocirurgia", 60, EQUIPE_BASICA,
+                     (("pinca", 1),), TODAS_AS_SALAS, 30,
+                     (RequisitoEspecialidade(
+                         ((C, "ortopedia"), (C, "neurocirurgia"))
+                     ),)),
+        Procedimento("exemplo_dois_urologistas", "Exemplo: dois urologistas", 60,
+                     EQUIPE_COM_DOIS_CIRURGIOES, (("pinca", 1),), TODAS_AS_SALAS, 30,
+                     (RequisitoEspecialidade(((C, "urologia"),), quantidade=2),)),
+        Procedimento("exemplo_geral_e_vascular", "Exemplo: cirurgia geral e vascular",
+                     60, EQUIPE_COM_DOIS_CIRURGIOES, (("pinca", 1),), TODAS_AS_SALAS,
+                     30, (
+                         RequisitoEspecialidade(((C, "cirurgia geral"),)),
+                         RequisitoEspecialidade(((C, "cirurgia vascular"),)),
+                     )),
     ]  # fmt: skip
     return Cadastros(
         salas=(Sala("S1", "Sala 01"), Sala("S2", "Sala 02"), Sala("S3", "Sala 03")),

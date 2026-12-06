@@ -92,11 +92,15 @@ def _primeira_valida(candidatas, centro: CentroCirurgico, validador: Validador):
 class SubstituirProfissional:
     def propor(self, cirurgia, centro, validador):
         profissionais = centro.cadastros.profissionais
+        requisitos = centro.procedimento_de(cirurgia).especialidades_exigidas
         candidatas = (
             cirurgia.com_equipe(cirurgia.equipe - {saindo.id} | {entrando.id})
             for saindo in map(centro.cadastros.profissional, sorted(cirurgia.equipe))
             for entrando in profissionais
-            if saindo.pode_ser_substituido_por(entrando)
+            if (
+                saindo.pode_ser_substituido_por(entrando)
+                or any(req.aceita(entrando) for req in requisitos)
+            )
             and entrando.id not in cirurgia.equipe
         )
         return _primeira_valida(candidatas, centro, validador)
