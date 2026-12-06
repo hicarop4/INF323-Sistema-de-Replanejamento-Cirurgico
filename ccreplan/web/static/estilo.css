@@ -1,46 +1,29 @@
-/* CC·Replan: ferramenta interna, linguagem clínica e calma. Um acento, tokens claro/escuro. */
+/* CC·Replan: ferramenta interna, tema claro único, fundo branco e verde pastel.
+   Verde pastel nos preenchimentos; verde escuro nos textos e contornos (contraste AA). */
 
 :root {
-  color-scheme: light dark;
-  --fundo: #f4f6f8;
+  color-scheme: light;
+  --fundo: #ffffff;
   --superficie: #ffffff;
-  --superficie-2: #f8fafc;
-  --borda: #dde3ea;
-  --borda-forte: #c4ccd6;
-  --texto: #14202e;
-  --texto-2: #4a5768;
-  --texto-3: #6b7787;
-  --acento: #0f766e;
-  --acento-forte: #0b5d57;
-  --acento-suave: #e6f4f2;
-  --acento-texto: #ffffff;
+  --superficie-2: #f6faf7;
+  --borda: #e2ebe5;
+  --borda-forte: #c9d8ce;
+  --texto: #1d2b24;
+  --texto-2: #4b5a52;
+  --texto-3: #66756d;
+  --verde-pastel: #b7e4c7;
+  --verde-pastel-forte: #a3dbb8;
+  --verde-medio: #74c69d;
+  --verde-claro: #edf8f0;
+  --verde-escuro: #2d6a4f;
+  --verde-texto: #1b4332;
   --alerta: #9a3412;
-  --alerta-suave: #fff1e8;
-  --sombra: 0 1px 2px rgb(20 32 46 / 0.06), 0 4px 16px rgb(20 32 46 / 0.04);
+  --alerta-suave: #fff3eb;
+  --sombra: 0 1px 2px rgb(45 106 79 / 0.06), 0 4px 16px rgb(45 106 79 / 0.05);
   --raio: 12px;
   --raio-campo: 8px;
   --fonte: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto,
     "Helvetica Neue", Arial, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fundo: #0e141b;
-    --superficie: #151d26;
-    --superficie-2: #1a2430;
-    --borda: #263241;
-    --borda-forte: #34445a;
-    --texto: #e6ebf1;
-    --texto-2: #a9b5c3;
-    --texto-3: #8693a3;
-    --acento: #2dd4bf;
-    --acento-forte: #5eead4;
-    --acento-suave: #12312f;
-    --acento-texto: #06201d;
-    --alerta: #fdba74;
-    --alerta-suave: #2f1d12;
-    --sombra: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.2);
-  }
 }
 
 * { box-sizing: border-box; }
@@ -84,8 +67,8 @@ body {
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: var(--acento-suave);
-  color: var(--acento);
+  background: var(--verde-claro);
+  color: var(--verde-escuro);
   font-weight: 650;
   font-size: 12.5px;
 }
@@ -120,7 +103,7 @@ h2 { font-size: 15px; margin: 0; }
 .dia { padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--borda); }
 .dia:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
 .dia h2 { margin-bottom: 12px; color: var(--texto-2); font-weight: 600; }
-.dia.hoje h2 { color: var(--acento); }
+.dia.hoje h2 { color: var(--verde-escuro); }
 
 .salas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 760px) { .salas { grid-template-columns: minmax(0, 1fr); } }
@@ -147,10 +130,10 @@ h2 { font-size: 15px; margin: 0; }
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 .cirurgias > div:hover { border-color: var(--borda-forte); }
-.cirurgias > div[data-estado="EM_ANDAMENTO"] { border-left-color: var(--acento); background: var(--acento-suave); }
+.cirurgias > div[data-estado="EM_ANDAMENTO"] { border-left-color: var(--verde-medio); background: var(--verde-claro); }
 .cirurgias > div[data-estado="CONCLUIDA"] { color: var(--texto-3); border-left-color: var(--borda); }
 .situacao { font-size: 12px; color: var(--texto-3); white-space: nowrap; }
-.cirurgias > div[data-estado="EM_ANDAMENTO"] .situacao { color: var(--acento); font-weight: 600; }
+.cirurgias > div[data-estado="EM_ANDAMENTO"] .situacao { color: var(--verde-escuro); font-weight: 600; }
 .riscada { text-decoration: line-through; color: var(--texto-3); }
 .cirurgias > div.riscada { border-left-color: var(--borda); background: transparent; border-style: dashed; }
 
@@ -175,8 +158,8 @@ textarea { resize: vertical; min-height: 64px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible,
 .segmento input:focus-visible + span, .opcao input:focus-visible ~ .opcao-topo {
   outline: none;
-  border-color: var(--acento);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 25%, transparent);
+  border-color: var(--verde-escuro);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--verde-medio) 45%, transparent);
 }
 
 fieldset { margin: 0 0 14px; padding: 0; border: 0; }
@@ -194,7 +177,7 @@ fieldset legend { margin-bottom: 6px; padding: 0; }
 .segmento input:checked + span { background: var(--superficie); border-color: var(--borda-forte); box-shadow: var(--sombra); }
 
 .confirmacao { display: flex; align-items: center; gap: 10px; margin: 4px 0 16px; font-weight: 500; }
-.confirmacao input { width: 18px; min-height: 18px; height: 18px; accent-color: var(--acento); }
+.confirmacao input { width: 18px; min-height: 18px; height: 18px; accent-color: var(--verde-escuro); }
 
 /* ---------- Botões ---------- */
 button {
@@ -213,8 +196,8 @@ button {
 }
 button:hover { border-color: var(--texto-3); }
 button:active { transform: translateY(1px); }
-button.primario { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
-button.primario:hover { background: var(--acento-forte); border-color: var(--acento-forte); }
+button.primario { background: var(--verde-pastel); border-color: var(--verde-medio); color: var(--verde-texto); }
+button.primario:hover { background: var(--verde-pastel-forte); border-color: var(--verde-escuro); }
 .largo { width: 100%; }
 .acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 
@@ -223,7 +206,7 @@ button.primario:hover { background: var(--acento-forte); border-color: var(--ace
   margin-bottom: 20px;
   padding: 12px 16px;
   border: 1px solid var(--borda);
-  border-left: 4px solid var(--acento);
+  border-left: 4px solid var(--verde-medio);
   border-radius: 10px;
   background: var(--superficie);
   box-shadow: var(--sombra);
@@ -241,7 +224,7 @@ tr:last-child td { border-bottom: 0; }
 .vazio small { display: block; margin-top: 2px; color: var(--texto-3); }
 
 /* ---------- Opções de replanejamento ---------- */
-.voltar { display: inline-block; margin-bottom: 14px; color: var(--acento); font-size: 14px; font-weight: 600; text-decoration: none; }
+.voltar { display: inline-block; margin-bottom: 14px; color: var(--verde-escuro); font-size: 14px; font-weight: 600; text-decoration: none; }
 .voltar:hover { text-decoration: underline; }
 .resumo-ocorrencia p { margin: 0 0 8px; color: var(--texto-2); font-size: 14.5px; }
 .resumo-ocorrencia strong { color: var(--texto); }
@@ -261,11 +244,11 @@ tr:last-child td { border-bottom: 0; }
   transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 .opcao:hover { border-color: var(--texto-3); }
-.opcao:has(input:checked) { border-color: var(--acento); background: var(--acento-suave); box-shadow: 0 0 0 1px var(--acento); }
+.opcao:has(input:checked) { border-color: var(--verde-medio); background: var(--verde-claro); box-shadow: 0 0 0 1px var(--verde-medio); }
 .opcao input { position: absolute; opacity: 0; inset: 0; min-height: 0; cursor: pointer; }
 .opcao-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; border-radius: 6px; }
 .opcao-topo strong { font-size: 15px; }
-.selo { padding: 1px 8px; border-radius: 999px; background: var(--acento); color: var(--acento-texto); font-size: 12px; font-weight: 600; }
+.selo { padding: 1px 8px; border-radius: 999px; background: var(--verde-pastel); color: var(--verde-texto); font-size: 12px; font-weight: 600; }
 .opcao .descricao { display: block; margin: 0 0 12px; color: var(--texto-2); font-size: 14px; }
 .metricas { display: grid; gap: 4px; margin: 0 0 12px; font-size: 13.5px; color: var(--texto-2); }
 .metricas strong { color: var(--texto); font-size: 15px; font-variant-numeric: tabular-nums; }
