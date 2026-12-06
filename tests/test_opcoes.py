@@ -44,7 +44,7 @@ def por_descricao(opcoes, descricao):
 
 
 def test_opcoes_ordenadas_do_menor_para_o_maior_impacto():
-    opcoes = gerar_opcoes(analise_de_atraso())
+    opcoes = gerar_opcoes(analise_de_atraso(), maximo=None)
     assert [o.descricao for o in opcoes] == [
         "Realocar em outra sala",
         "Mudar de sala e adiar no mesmo dia",
@@ -261,7 +261,9 @@ def test_plano_combinado_adia_para_outro_dia_como_ultimo_recurso():
 
 
 def test_adiar_para_outro_dia_sugere_o_dia_seguinte_no_mesmo_horario_e_sala():
-    adiar = por_descricao(gerar_opcoes(analise_de_atraso()), "Adiar para outro dia")
+    adiar = por_descricao(
+        gerar_opcoes(analise_de_atraso(), maximo=None), "Adiar para outro dia"
+    )
     nova = adiar.movimentos[0].nova
     assert nova.horario == intervalo("09:30", "10:30").deslocado(24 * 60)
     assert nova.sala_id == "S1"
@@ -274,7 +276,8 @@ def test_adiar_para_outro_dia_pula_os_dias_em_que_o_recurso_continua_indisponive
     tres_dias = Intervalo(hora("07:00"), hora("19:00") + timedelta(days=2))
     sala = Ocorrencia(TipoOcorrencia.SALA_INDISPONIVEL, "S1", tres_dias)
     adiar = por_descricao(
-        gerar_opcoes(analisar(sala, cenario.construir())), "Adiar para outro dia"
+        gerar_opcoes(analisar(sala, cenario.construir()), maximo=None),
+        "Adiar para outro dia",
     )
     assert adiar.movimentos[0].nova.horario.inicio == hora("08:00") + timedelta(days=3)
 
@@ -350,7 +353,7 @@ def test_substituto_precisa_ter_a_mesma_especialidade():
 
 def test_adiar_guarda_o_horario_original_e_mudar_de_sala_nao():
     analise = analise_de_atraso()
-    opcoes = gerar_opcoes(analise)
+    opcoes = gerar_opcoes(analise, maximo=None)
 
     def original_depois_de(descricao):
         return (

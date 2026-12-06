@@ -34,9 +34,8 @@ class Ocorrencia:
     """Acontecimento que afeta a programação do dia.
 
     `periodo` vai do registro até o fim do tempo em que o recurso fica afetado. No atraso de
-    cirurgia, `recurso_id` é a cirurgia atrasada e a duração do período é o atraso. Se ele começa
-    antes do horário marcado, a cirurgia começa quando o atraso termina; se já começou, sua duração
-    é estendida.
+    cirurgia, `recurso_id` é a cirurgia atrasada e o fim do período é o novo término dela: a
+    cirurgia mantém o início e é estendida até lá (ex.: 07:00-10:00 com fim 12:00 vira 07:00-12:00).
     """
 
     tipo: TipoOcorrencia
@@ -55,18 +54,12 @@ class Ocorrencia:
 
     def _atrasar(self, centro: CentroCirurgico) -> CentroCirurgico:
         cirurgia = centro.cirurgia(self.recurso_id)
-        if self.periodo.fim <= cirurgia.horario.inicio:
+        if self.periodo.fim <= cirurgia.horario.fim:
             return centro
-        if self.periodo.inicio <= cirurgia.horario.inicio:
-            horario = Intervalo.a_partir(
-                max(cirurgia.horario.inicio, self.periodo.fim),
-                cirurgia.horario.duracao_min,
-            )
-            situacao = Situacao.AGENDADA
-        else:
-            horario = cirurgia.horario.estendido(self.periodo.duracao_min)
-            situacao = Situacao.EM_ANDAMENTO
-        return centro.com_cirurgia(cirurgia.remarcada(horario).com_situacao(situacao))
+        horario = Intervalo(cirurgia.horario.inicio, self.periodo.fim)
+        return centro.com_cirurgia(
+            cirurgia.remarcada(horario).com_situacao(Situacao.EM_ANDAMENTO)
+        )
 
 
 @dataclass(frozen=True)

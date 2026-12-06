@@ -270,11 +270,16 @@ PLANOS_CANCELAMENTO = (
 )
 
 
+MAXIMO_DE_OPCOES = 3
+
+
 def gerar_opcoes(
     analise: Analise,
     validador: Validador | None = None,
     planos: tuple[Plano, ...] = PLANOS_PADRAO,
+    maximo: int | None = MAXIMO_DE_OPCOES,
 ) -> list[Opcao]:
+    """As opções válidas de menor impacto, no máximo `maximo` (None devolve todas)."""
     if not analise.afetadas:
         return []
     validador = validador or Validador()
@@ -283,4 +288,5 @@ def gerar_opcoes(
         opcao = plano.gerar(analise, validador)
         if opcao is not None:
             unicas.setdefault(opcao.movimentos, opcao)
-    return sorted(unicas.values(), key=lambda o: o.impacto.chave())
+    ordenadas = sorted(unicas.values(), key=lambda o: o.impacto.chave())
+    return ordenadas[:maximo]
