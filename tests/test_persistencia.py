@@ -1,5 +1,6 @@
 """Persistência em SQLite: programação do dia e registro de auditoria imutável."""
 
+import json
 import sqlite3
 from datetime import timedelta
 
@@ -66,6 +67,24 @@ def test_decisao_fica_registrada_no_banco(banco):
     )
     assert registro.momento == as_11_30(DIA)
     assert not registro.rejeitada
+
+
+def test_auditoria_persiste_todas_as_metricas_de_impacto(tmp_path, banco):
+    _, opcoes = decisao_tomada(banco)
+    with sqlite3.connect(tmp_path / "ccreplan.sqlite3") as con:
+        (dados_opcoes,) = con.execute("SELECT opcoes FROM decisoes").fetchone()
+
+    dados = json.loads(dados_opcoes)[0]
+    impacto = opcoes[0].impacto
+    assert dados["capacidade_perdida_agenda_original_min"] == (
+        impacto.capacidade_perdida_agenda_original_min
+    )
+    assert dados["cirurgias_com_agenda_alterada"] == (
+        impacto.cirurgias_com_agenda_alterada
+    )
+    assert dados["cancelamentos"] == impacto.cancelamentos
+    assert dados["tempo_espera_total_min"] == impacto.tempo_espera_total_min
+    assert dados["restricoes_no_limite"] == list(impacto.restricoes_no_limite)
 
 
 def test_decisao_rejeitada_fica_sem_opcao_adotada(banco):

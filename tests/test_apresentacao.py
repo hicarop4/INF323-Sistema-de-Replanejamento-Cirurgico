@@ -25,11 +25,11 @@ def test_duracao_em_dias_horas_e_minutos_sem_unidades_zeradas(minutos, esperado)
     assert duracao(minutos) == esperado
 
 
-def test_tempo_de_sala_perdido_aparece_em_horas_e_minutos(cliente):
+def test_capacidade_perdida_na_agenda_original_aparece_formatada(cliente):
     resposta = cliente.post(
         "/ocorrencias", data=AUSENCIA_DO_ANESTESISTA, follow_redirects=True
     )
     pagina = texto(resposta)
     substituir, adiar_120_min = "<strong>0 min</strong>", "<strong>2 h</strong>"
-    assert f"Tempo de sala perdido: {substituir}" in pagina
-    assert f"Tempo de sala perdido: {adiar_120_min}" in pagina
+    assert f"Capacidade perdida na agenda original: {substituir}" in pagina
+    assert f"Capacidade perdida na agenda original: {adiar_120_min}" in pagina

@@ -21,8 +21,8 @@ class Movimento:
     nova: Cirurgia
 
     @property
-    def tempo_perdido_min(self) -> int:
-        """Minutos de sala perdidos hoje: o atraso, ou a duração se a cirurgia sai do dia."""
+    def capacidade_perdida_agenda_original_min(self) -> int:
+        """Minutos da agenda original perdidos: atraso, duração transferida ou cancelada."""
         saiu_do_dia = (
             self.nova.horario.inicio.date() != self.original.horario.inicio.date()
         )
@@ -32,6 +32,13 @@ class Movimento:
         return max(0, int(atraso.total_seconds() // 60))
 
     @property
+    def tempo_espera_min(self) -> int:
+        if not self.nova.ocupa_recursos:
+            return 0
+        espera = self.nova.horario.inicio - self.original.horario.inicio
+        return max(0, int(espera.total_seconds() // 60))
+
+    @property
     def adia(self) -> bool:
         return (
             self.nova.ocupa_recursos
@@ -39,7 +46,7 @@ class Movimento:
         )
 
     @property
-    def afeta_paciente(self) -> bool:
+    def agenda_alterada(self) -> bool:
         antes, depois = self.original, self.nova
         return (antes.horario, antes.sala_id, antes.situacao) != (
             depois.horario,
@@ -47,17 +54,28 @@ class Movimento:
             depois.situacao,
         )
 
+    @property
+    def cancelada(self) -> bool:
+        return (
+            self.original.situacao is not Situacao.CANCELADA
+            and self.nova.situacao is Situacao.CANCELADA
+        )
+
 
 @dataclass(frozen=True)
 class Impacto:
-    tempo_sala_perdido_min: int
-    pacientes_afetados: int
+    capacidade_perdida_agenda_original_min: int
+    cirurgias_com_agenda_alterada: int
+    cancelamentos: int
+    tempo_espera_total_min: int
     restricoes_no_limite: tuple[str, ...]
 
-    def chave(self) -> tuple[int, int, int]:
+    def chave(self) -> tuple[int, int, int, int, int]:
         return (
-            self.tempo_sala_perdido_min,
-            self.pacientes_afetados,
+            self.capacidade_perdida_agenda_original_min,
+            self.cirurgias_com_agenda_alterada,
+            self.cancelamentos,
+            self.tempo_espera_total_min,
             len(self.restricoes_no_limite),
         )
 
@@ -224,8 +242,12 @@ def _impacto(movimentos, centro, validador) -> Impacto:
         for limite in validador.verificar(m.nova, centro).limites
     ]
     return Impacto(
-        tempo_sala_perdido_min=sum(m.tempo_perdido_min for m in movimentos),
-        pacientes_afetados=sum(m.afeta_paciente for m in movimentos),
+        capacidade_perdida_agenda_original_min=sum(
+            m.capacidade_perdida_agenda_original_min for m in movimentos
+        ),
+        cirurgias_com_agenda_alterada=sum(m.agenda_alterada for m in movimentos),
+        cancelamentos=sum(m.cancelada for m in movimentos),
+        tempo_espera_total_min=sum(m.tempo_espera_min for m in movimentos),
         restricoes_no_limite=tuple(dict.fromkeys(limites)),
     )
 

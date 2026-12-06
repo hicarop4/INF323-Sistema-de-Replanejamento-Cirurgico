@@ -14,6 +14,8 @@ from ccreplan.dominio.tempo import Intervalo
 from ccreplan.replanejamento.ocorrencias import Ocorrencia, TipoOcorrencia, analisar
 from ccreplan.replanejamento.opcoes import (
     PLANOS_CANCELAMENTO,
+    Impacto,
+    Movimento,
     Plano,
     SubstituirProfissional,
     gerar_opcoes,
@@ -50,7 +52,13 @@ def test_opcoes_ordenadas_do_menor_para_o_maior_impacto():
         "Mudar de sala e adiar para outro dia",
         "Adiar para outro dia",
     ]
-    assert [o.impacto.tempo_sala_perdido_min for o in opcoes] == [0, 10, 20, 60, 60]
+    assert [o.impacto.capacidade_perdida_agenda_original_min for o in opcoes] == [
+        0,
+        10,
+        20,
+        60,
+        60,
+    ]
 
 
 def test_adiar_no_mesmo_dia_respeita_a_higienizacao_e_mostra_a_restricao_no_limite():
@@ -58,7 +66,9 @@ def test_adiar_no_mesmo_dia_respeita_a_higienizacao_e_mostra_a_restricao_no_limi
     (movimento,) = adiar.movimentos
     assert movimento.nova.horario == intervalo("09:50", "10:50")
     assert movimento.nova.sala_id == "S1"
-    assert adiar.impacto.pacientes_afetados == 1
+    assert adiar.impacto.cirurgias_com_agenda_alterada == 1
+    assert adiar.impacto.tempo_espera_total_min == 20
+    assert adiar.impacto.cancelamentos == 0
     assert "limpeza da Sala 01" in adiar.impacto.restricoes_no_limite
 
 
@@ -77,6 +87,46 @@ def test_opcoes_repetidas_aparecem_uma_vez_so():
     assert len({o.movimentos for o in opcoes}) == len(opcoes)
 
 
+def test_ordenacao_usa_a_prioridade_de_cada_metrica_na_ordem_definida():
+    impactos = [
+        Impacto(1, 0, 0, 0, ()),
+        Impacto(0, 10, 10, 10, ("limite",)),
+        Impacto(0, 2, 1, 0, ()),
+        Impacto(0, 2, 0, 120, ("limite",)),
+        Impacto(0, 2, 0, 60, ("limite", "outro limite")),
+        Impacto(0, 2, 0, 60, ("limite",)),
+    ]
+
+    ordenados = sorted(impactos, key=lambda impacto: impacto.chave())
+
+    assert ordenados == [
+        impactos[5],
+        impactos[4],
+        impactos[3],
+        impactos[2],
+        impactos[1],
+        impactos[0],
+    ]
+
+
+def test_adiamento_em_datas_distintas_preserva_capacidade_mas_altera_espera():
+    centro = Cenario().com_cirurgia("c1", "08:00").construir()
+    original = centro.cirurgia("c1")
+    dois_dias = Movimento(
+        original,
+        original.remarcada(horario=original.horario.deslocado(2 * 24 * 60)),
+    )
+    tres_dias = Movimento(
+        original,
+        original.remarcada(horario=original.horario.deslocado(3 * 24 * 60)),
+    )
+
+    assert dois_dias.capacidade_perdida_agenda_original_min == 60
+    assert tres_dias.capacidade_perdida_agenda_original_min == 60
+    assert dois_dias.tempo_espera_min == 2 * 24 * 60
+    assert tres_dias.tempo_espera_min == 3 * 24 * 60
+
+
 def test_substituir_profissional_e_a_opcao_de_menor_impacto_na_ausencia():
     cenario = Cenario().com_cirurgia("c1", "08:00")
     ausencia = Ocorrencia(
@@ -84,8 +134,10 @@ def test_substituir_profissional_e_a_opcao_de_menor_impacto_na_ausencia():
     )
     melhor = gerar_opcoes(analisar(ausencia, cenario.construir()))[0]
     assert melhor.descricao == "Substituir profissional"
-    assert melhor.impacto.tempo_sala_perdido_min == 0
-    assert melhor.impacto.pacientes_afetados == 0
+    assert melhor.impacto.capacidade_perdida_agenda_original_min == 0
+    assert melhor.impacto.cirurgias_com_agenda_alterada == 0
+    assert melhor.impacto.cancelamentos == 0
+    assert melhor.impacto.tempo_espera_total_min == 0
     assert melhor.movimentos[0].nova.equipe == {"cir1", "anest2", "enf1"}
 
 
@@ -118,13 +170,13 @@ def test_substituicao_considera_especialista_exigido_pelo_procedimento():
     assert substituida.equipe == {"cir2", "anest1", "enf1"}
 
 
-def test_pacientes_afetados_conta_cada_cirurgia_remarcada():
+def test_agenda_alterada_conta_cada_cirurgia_remarcada():
     cenario = Cenario().com_cirurgia("c1", "08:00").com_cirurgia("c2", "10:00")
     sala = Ocorrencia(TipoOcorrencia.SALA_INDISPONIVEL, "S1", DIA_TODO)
     realocar = por_descricao(
         gerar_opcoes(analisar(sala, cenario.construir())), "Realocar em outra sala"
     )
-    assert realocar.impacto.pacientes_afetados == 2
+    assert realocar.impacto.cirurgias_com_agenda_alterada == 2
     assert {m.nova.sala_id for m in realocar.movimentos} == {"S2"}
 
 
@@ -222,7 +274,8 @@ def test_adiar_para_outro_dia_sugere_o_dia_seguinte_no_mesmo_horario_e_sala():
     assert nova.horario == intervalo("09:30", "10:30").deslocado(24 * 60)
     assert nova.sala_id == "S1"
     assert nova.situacao is Situacao.AGENDADA
-    assert adiar.impacto.tempo_sala_perdido_min == 60
+    assert adiar.impacto.capacidade_perdida_agenda_original_min == 60
+    assert adiar.impacto.tempo_espera_total_min == 24 * 60
 
 
 def test_adiar_para_outro_dia_pula_os_dias_em_que_o_recurso_continua_indisponivel():
@@ -266,6 +319,9 @@ def test_plano_misto_cancela_apenas_as_cirurgias_sem_solucao():
     assert depois.cirurgia("c1").situacao is Situacao.AGENDADA
     assert depois.cirurgia("c2").situacao is Situacao.CANCELADA
     assert depois.cirurgia("c3") == analise.centro.cirurgia("c3")
+    assert mista.impacto.cirurgias_com_agenda_alterada == 2
+    assert mista.impacto.cancelamentos == 1
+    assert mista.impacto.tempo_espera_total_min == 0
 
 
 def test_sem_cirurgias_afetadas_nao_ha_opcoes():

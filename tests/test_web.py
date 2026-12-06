@@ -35,7 +35,11 @@ def test_registrar_ocorrencia_mostra_as_opcoes_ordenadas(cliente):
     assert "Opções de replanejamento" in pagina
     assert "Opção A" in pagina
     assert "Substituir profissional" in pagina
-    assert "Tempo de sala perdido" in pagina
+    assert "Capacidade perdida na agenda original" in pagina
+    assert "Cirurgias com agenda alterada" in pagina
+    assert "Cancelamentos" in pagina
+    assert "Tempo de espera total até a nova data" in pagina
+    assert "Restrições no limite (desempate)" in pagina
 
 
 def test_ocorrencia_sem_cirurgias_afetadas(cliente):

@@ -80,4 +80,3 @@ docs/               artefatos do Sprint 1 e medidas contra code smells
 
 A ferramenta Claude Code auxiliou na geração de código e documentação.
 
-Métricas de impacto (tempo de sala perdido, pacientes afetados e restrições no limite).
