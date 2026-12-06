@@ -3,7 +3,7 @@
 from dataclasses import replace
 from datetime import timedelta
 
-from ccreplan.dominio.modelos import Situacao
+from ccreplan.dominio.modelos import Situacao, TipoRecurso
 from ccreplan.dominio.regras import Validador
 from ccreplan.dominio.tempo import Intervalo
 from ccreplan.replanejamento.ocorrencias import Ocorrencia, TipoOcorrencia, analisar
@@ -35,10 +35,12 @@ def test_opcoes_ordenadas_do_menor_para_o_maior_impacto():
     opcoes = gerar_opcoes(analise_de_atraso())
     assert [o.descricao for o in opcoes] == [
         "Realocar em outra sala",
+        "Mudar de sala e adiar no mesmo dia",
         "Adiar no mesmo dia",
+        "Mudar de sala e adiar para outro dia",
         "Adiar para outro dia",
     ]
-    assert [o.impacto.tempo_sala_perdido_min for o in opcoes] == [0, 20, 60]
+    assert [o.impacto.tempo_sala_perdido_min for o in opcoes] == [0, 10, 20, 60, 60]
 
 
 def test_adiar_no_mesmo_dia_respeita_a_higienizacao_e_mostra_a_restricao_no_limite():
@@ -87,7 +89,62 @@ def test_pacientes_afetados_conta_cada_cirurgia_remarcada():
     assert {m.nova.sala_id for m in realocar.movimentos} == {"S2"}
 
 
-def test_plano_que_nao_consegue_realocar_todas_as_cirurgias_e_descartado():
+def test_mudar_de_sala_e_adiar_juntos_quando_separados_nao_resolvem():
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(procedimento, salas_permitidas=frozenset({"S1", "S2"}))
+    )
+    cenario.com_cirurgia("c1", "08:00")
+    cenario.com_cirurgia("c2", "08:00", sala="S2", equipe=OUTRA_EQUIPE)
+    sala = Ocorrencia(TipoOcorrencia.SALA_INDISPONIVEL, "S1", DIA_TODO)
+
+    opcoes = gerar_opcoes(analisar(sala, cenario.construir()))
+    descricoes = {opcao.descricao for opcao in opcoes}
+    assert "Realocar em outra sala" not in descricoes
+    assert "Adiar no mesmo dia" not in descricoes
+    combinada = por_descricao(opcoes, "Mudar de sala e adiar no mesmo dia")
+    movimento = combinada.movimentos[0]
+
+    assert movimento.nova.sala_id == "S2"
+    assert movimento.nova.horario == intervalo("09:30", "10:30")
+
+
+def test_mudar_de_sala_e_adiar_para_outro_dia_juntos():
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(procedimento, salas_permitidas=frozenset({"S1", "S2"}))
+    )
+    cenario.com_cirurgia("c1", "08:00")
+    cenario.indisponivel(TipoRecurso.SALA, "S2", DIA_TODO)
+    sala_s1_indisponivel = Intervalo(hora("07:00"), hora("19:00") + timedelta(days=60))
+    ocorrencia = Ocorrencia(
+        TipoOcorrencia.SALA_INDISPONIVEL, "S1", sala_s1_indisponivel
+    )
+
+    analise = analisar(ocorrencia, cenario.construir())
+    opcoes = gerar_opcoes(analise)
+    descricoes = {opcao.descricao for opcao in opcoes}
+    assert "Realocar em outra sala" not in descricoes
+    assert "Adiar para outro dia" not in descricoes
+    combinada = por_descricao(opcoes, "Mudar de sala e adiar para outro dia")
+    movimento = combinada.movimentos[0]
+
+    assert movimento.nova.sala_id == "S2"
+    assert movimento.nova.horario == intervalo("08:00", "09:00").deslocado(24 * 60)
+
+    cancelamento = gerar_opcoes(analise, planos=PLANOS_CANCELAMENTO)
+    mista = por_descricao(cancelamento, "Replanejar e cancelar as sem solução")
+    (movimento_replanejado,) = mista.movimentos
+    assert movimento_replanejado.nova.sala_id == "S2"
+    assert movimento_replanejado.nova.horario == intervalo("08:00", "09:00").deslocado(
+        24 * 60
+    )
+    assert movimento_replanejado.nova.situacao is Situacao.AGENDADA
+
+
+def test_troca_de_sala_para_cirurgia_em_horario_ocupado_exige_adiamento():
     cenario = Cenario()
     procedimento = cenario.procedimentos["colecistectomia"]
     cenario.com_procedimento(
@@ -98,7 +155,26 @@ def test_plano_que_nao_consegue_realocar_todas_as_cirurgias_e_descartado():
     )
     sala = Ocorrencia(TipoOcorrencia.SALA_INDISPONIVEL, "S1", DIA_TODO)
     opcoes = gerar_opcoes(analisar(sala, cenario.construir()))
-    assert [o.descricao for o in opcoes] == ["Adiar para outro dia"]
+    assert [o.descricao for o in opcoes] == [
+        "Mudar de sala e adiar para outro dia",
+        "Substituir, realocar ou adiar (até outro dia)",
+        "Mudar de sala e adiar no mesmo dia",
+    ]
+
+
+# Sala indisponível o dia todo e não há outra permitida. Testar o último caso do Plano modificado.
+def test_plano_combinado_adia_para_outro_dia_como_ultimo_recurso():
+    cenario = Cenario().com_cirurgia("c1", "08:00")
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(replace(procedimento, salas_permitidas=frozenset({"S1"})))
+    sala = Ocorrencia(TipoOcorrencia.SALA_INDISPONIVEL, "S1", DIA_TODO)
+
+    opcoes = gerar_opcoes(analisar(sala, cenario.construir()))
+    combinada = por_descricao(opcoes, "Substituir, realocar ou adiar (até outro dia)")
+    movimento = combinada.movimentos[0]
+
+    assert movimento.nova.sala_id == "S1"
+    assert movimento.nova.horario.inicio == hora("08:00") + timedelta(days=1)
 
 
 def test_adiar_para_outro_dia_sugere_o_dia_seguinte_no_mesmo_horario_e_sala():
@@ -107,9 +183,7 @@ def test_adiar_para_outro_dia_sugere_o_dia_seguinte_no_mesmo_horario_e_sala():
     assert nova.horario == intervalo("09:30", "10:30").deslocado(24 * 60)
     assert nova.sala_id == "S1"
     assert nova.situacao is Situacao.AGENDADA
-    assert (
-        adiar.impacto.tempo_sala_perdido_min == 60
-    )  # o que se perde é o horário de hoje
+    assert adiar.impacto.tempo_sala_perdido_min == 60
 
 
 def test_adiar_para_outro_dia_pula_os_dias_em_que_o_recurso_continua_indisponivel():
@@ -122,10 +196,37 @@ def test_adiar_para_outro_dia_pula_os_dias_em_que_o_recurso_continua_indisponive
     assert adiar.movimentos[0].nova.horario.inicio == hora("08:00") + timedelta(days=3)
 
 
-def test_acao_cancelar_gera_so_a_opcao_de_cancelamento():
+def test_acao_cancelar_usa_o_plano_misto():
     opcoes = gerar_opcoes(analise_de_atraso(), planos=PLANOS_CANCELAMENTO)
-    assert [o.descricao for o in opcoes] == ["Cancelar cirurgias afetadas"]
-    assert opcoes[0].movimentos[0].nova.situacao is Situacao.CANCELADA
+    assert [opcao.descricao for opcao in opcoes] == [
+        "Replanejar e cancelar as sem solução"
+    ]
+
+
+def test_plano_misto_cancela_apenas_as_cirurgias_sem_solucao():
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(procedimento, id="flexivel", salas_permitidas=frozenset({"S1", "S2"}))
+    )
+    cenario.com_procedimento(
+        replace(procedimento, id="somente-s1", salas_permitidas=frozenset({"S1"}))
+    )
+    cenario.com_cirurgia("c1", "08:00", procedimento="flexivel")
+    cenario.com_cirurgia("c2", "10:00", procedimento="somente-s1", equipe=OUTRA_EQUIPE)
+    cenario.com_cirurgia("c3", "12:00", sala="S2", procedimento="flexivel")
+    indisponibilidade = Intervalo(hora("07:00"), hora("19:00") + timedelta(days=60))
+    ocorrencia = Ocorrencia(TipoOcorrencia.SALA_INDISPONIVEL, "S1", indisponibilidade)
+    analise = analisar(ocorrencia, cenario.construir())
+
+    opcoes = gerar_opcoes(analise, planos=PLANOS_CANCELAMENTO)
+    mista = por_descricao(opcoes, "Replanejar e cancelar as sem solução")
+    depois = mista.aplicar_em(analise.centro)
+
+    assert depois.cirurgia("c1").sala_id == "S2"
+    assert depois.cirurgia("c1").situacao is Situacao.AGENDADA
+    assert depois.cirurgia("c2").situacao is Situacao.CANCELADA
+    assert depois.cirurgia("c3") == analise.centro.cirurgia("c3")
 
 
 def test_sem_cirurgias_afetadas_nao_ha_opcoes():

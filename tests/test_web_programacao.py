@@ -1,8 +1,19 @@
 """Programação: cirurgias canceladas e o horário original das adiadas aparecem riscados."""
 
+from dataclasses import replace
+
 from ccreplan.dados_exemplo import centro_de_exemplo
+from ccreplan.persistencia import BancoDeDados
+from ccreplan.web.app import create_app
 from ccreplan.web.apresentacao import linhas_da_programacao
-from tests.apoio_web import APLICAR_PRIMEIRA_OPCAO, AUSENCIA_DO_ANESTESISTA, DIA, texto
+from tests.apoio_web import (
+    AGORA,
+    APLICAR_PRIMEIRA_OPCAO,
+    AUSENCIA_DO_ANESTESISTA,
+    DIA,
+    texto,
+)
+from tests.construtor import Cenario
 
 
 def aplicar(cliente, descricao, ocorrencia=AUSENCIA_DO_ANESTESISTA):
@@ -22,12 +33,44 @@ def linha_de(secao_do_dia, rotulo):
     return antes.rsplit("<div", 1)[1] + rotulo + depois.split("</div>", 1)[0]
 
 
-def test_cirurgia_cancelada_aparece_riscada(cliente):
-    cancelar = {**AUSENCIA_DO_ANESTESISTA, "acao": "cancelar"}
-    pagina = aplicar(cliente, "Cancelar cirurgias afetadas", cancelar)
-    hoje = secao(pagina, "Hoje · 11/10/2026", "Amanhã")
-    assert 'class="riscada"' in linha_de(hoje, "Artroplastia L.M.")
-    assert hoje.count('class="riscada"') == 1
+def test_acao_cancelar_realoca_o_possivel_e_cancela_o_restante(tmp_path):
+    cenario = Cenario()
+    procedimento = cenario.procedimentos["colecistectomia"]
+    cenario.com_procedimento(
+        replace(procedimento, id="flexivel", salas_permitidas=frozenset({"S1", "S2"}))
+    )
+    cenario.com_procedimento(
+        replace(procedimento, id="somente-s1", salas_permitidas=frozenset({"S1"}))
+    )
+    cenario.com_cirurgia("c1", "13:00", procedimento="flexivel")
+    cenario.com_cirurgia(
+        "c2", "15:00", procedimento="somente-s1", equipe=("cir2", "anest2", "enf2")
+    )
+    centro = cenario.construir()
+    app = create_app(
+        centro,
+        relogio=lambda: AGORA,
+        banco=BancoDeDados(tmp_path / "cancelamento.sqlite3"),
+    )
+    app.config["TESTING"] = True
+    cliente = app.test_client()
+    cancelar = {
+        "tipo": "SALA_INDISPONIVEL",
+        "recurso": "S1",
+        "inicio": "2026-10-11T11:30",
+        "fim": "2026-12-10T19:00",
+        "acao": "cancelar",
+    }
+
+    aplicar(cliente, "Replanejar e cancelar as sem solução", cancelar)
+
+    atualizado = cliente.application.extensions["clinica"].centro
+    assert atualizado.cirurgia("c1").sala_id == "S2"
+    assert atualizado.cirurgia("c1").situacao.name == "AGENDADA"
+    assert atualizado.cirurgia("c2").situacao.name == "CANCELADA"
+    linhas = linhas_da_programacao(atualizado, "S1", DIA)
+    cancelada = next(linha for linha in linhas if linha.cirurgia.id == "c2")
+    assert cancelada.riscada
 
 
 def test_adiada_para_outro_dia_fica_riscada_no_horario_original(cliente):

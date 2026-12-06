@@ -106,23 +106,53 @@ class MudarDeSala:
     def propor(self, cirurgia, centro, validador):
         candidatas = (
             cirurgia.remarcada(sala_id=sala.id)
-            for sala in centro.cadastros.salas
-            if sala.id != cirurgia.sala_id
+            for sala in _salas_alternativas(cirurgia, centro)
         )
         return _primeira_valida(candidatas, centro, validador)
+
+
+def _salas_alternativas(cirurgia, centro):
+    return (sala for sala in centro.cadastros.salas if sala.id != cirurgia.sala_id)
+
+
+def _horarios_posteriores_no_dia(cirurgia):
+    limite = cirurgia.horario.inicio.replace(
+        hour=FIM_DO_EXPEDIENTE.hour, minute=FIM_DO_EXPEDIENTE.minute
+    )
+    horario = cirurgia.horario.deslocado(PASSO_MIN)
+    while horario.fim <= limite:
+        yield horario
+        horario = horario.deslocado(PASSO_MIN)
 
 
 class AdiarNoDia:
     def propor(self, cirurgia, centro, validador):
-        limite = cirurgia.horario.inicio.replace(
-            hour=FIM_DO_EXPEDIENTE.hour, minute=FIM_DO_EXPEDIENTE.minute
+        candidatas = (
+            cirurgia.remarcada(horario)
+            for horario in _horarios_posteriores_no_dia(cirurgia)
         )
-        candidatas = []
-        horario = cirurgia.horario.deslocado(PASSO_MIN)
-        while horario.fim <= limite:
-            candidatas.append(cirurgia.remarcada(horario))
-            horario = horario.deslocado(PASSO_MIN)
         return _primeira_valida(candidatas, centro, validador)
+
+
+class MudarDeSalaEAdiarNoDia:
+    def propor(self, cirurgia, centro, validador):
+        for horario in _horarios_posteriores_no_dia(cirurgia):
+            for sala in _salas_alternativas(cirurgia, centro):
+                candidata = cirurgia.remarcada(horario=horario, sala_id=sala.id)
+                if validador.e_valida(candidata, centro.com_cirurgia(candidata)):
+                    return candidata
+        return None
+
+
+class MudarDeSalaEAdiarParaOutroDia:
+    def propor(self, cirurgia, centro, validador):
+        for dias in range(1, DIAS_PARA_PROCURAR + 1):
+            horario = cirurgia.horario.deslocado(dias * MINUTOS_NO_DIA)
+            for sala in _salas_alternativas(cirurgia, centro):
+                candidata = cirurgia.remarcada(horario=horario, sala_id=sala.id)
+                if validador.e_valida(candidata, centro.com_cirurgia(candidata)):
+                    return candidata
+        return None
 
 
 class AdiarParaOutroDia:
@@ -197,23 +227,37 @@ def _impacto(movimentos, centro, validador) -> Impacto:
 
 
 PLANOS_PADRAO = (
-
-    
     Plano("Substituir profissional", (SubstituirProfissional(),)),
     Plano("Realocar em outra sala", (MudarDeSala(),)),
     Plano("Adiar no mesmo dia", (AdiarNoDia(),)),
-    
-    #Combina diferentes estratégias entre cirurgias afetadas; uma estratégia para cada cirurgia. 
-    # Ex: Substitui profissional de uma e adia a outra. Anteriores aplicam uma estratégia
-    #a todas as cirurgias afetadas.
+    Plano("Mudar de sala e adiar no mesmo dia", (MudarDeSalaEAdiarNoDia(),)),
+    Plano("Mudar de sala e adiar para outro dia", (MudarDeSalaEAdiarParaOutroDia(),)),
+    # Combina estratégias por cirurgia, incluindo adiamentos para outros dias.
     Plano(
-        "Realocar ou adiar no mesmo dia",
-        (SubstituirProfissional(), MudarDeSala(), AdiarNoDia()),
+        "Substituir, realocar ou adiar (até outro dia)",
+        (
+            SubstituirProfissional(),
+            MudarDeSala(),
+            AdiarNoDia(),
+            AdiarParaOutroDia(),
+            MudarDeSalaEAdiarParaOutroDia(),
+        ),
     ),
     Plano("Adiar para outro dia", (AdiarParaOutroDia(),)),
 )
 PLANOS_CANCELAMENTO = (
-    Plano("Cancelar cirurgias afetadas", (MudarSituacao(Situacao.CANCELADA),)),
+    Plano(
+        "Replanejar e cancelar as sem solução",
+        (
+            SubstituirProfissional(),
+            MudarDeSala(),
+            MudarDeSalaEAdiarNoDia(),
+            AdiarNoDia(),
+            MudarDeSalaEAdiarParaOutroDia(),
+            AdiarParaOutroDia(),
+            MudarSituacao(Situacao.CANCELADA),
+        ),
+    ),
 )
 
 
