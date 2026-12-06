@@ -57,10 +57,42 @@ começar do zero (ou recarregar os dados de exemplo depois de atualizar o códig
 ## Testes e verificações
 
 ```bash
-pytest --cov=ccreplan       
-ruff check . && ruff format --check .
-pylint ccreplan tests       
+pytest --cov=ccreplan        # testes unitários
+ruff check ccreplan tests    # classes grandes, métodos longos e muitos parâmetros
+pylint ccreplan tests        # código duplicado
 ```
+
+## Pipeline de CI/CD (Fase 5)
+
+O GitHub Actions (`.github/workflows/ci-cd.yml`) roda a cada commit, em qualquer branch:
+
+1. **Testes unitários** com `pytest`.
+2. **Detecção de code smells:** o ruff procura Classe Grande (`PLR0904`), Método Longo (`PLR0915`
+   e `C901`) e Método com Muitos Parâmetros (`PLR0913`); o pylint procura Código Duplicado
+   (`R0801`), que o ruff não detecta. Os limites estão no `pyproject.toml`.
+3. **Uma issue por ocorrência**, com o rótulo `code-smell` (`scripts/issues_de_smells.py`). Uma
+   issue que já está aberta não é repetida. Se uma issue for fechada (`Closes #42`) e o smell
+   continuar no código, o próximo commit abre uma issue nova.
+4. **Deploy no Render** quando os testes passam (no `main`, ou à mão pela aba Actions). O pipeline
+   chama o deploy hook do Render e espera a rota `/saude` responder com o commit testado.
+
+### Configurar o Render (uma vez)
+
+1. Crie uma conta em render.com (pode entrar com o GitHub) e vá em **New > Web Service**,
+   escolhendo este repositório e a branch `main`.
+2. Runtime **Python 3**, plano **Free** e:
+   - Build command: `pip install -r requirements.txt`
+   - Start command: `gunicorn "ccreplan.web.app:create_app()" --workers 1 --threads 4 --bind 0.0.0.0:$PORT`
+3. Em **Environment**, adicione `TZ` = `America/Sao_Paulo` e `CCREPLAN_SECRET` (use "Generate").
+4. Em **Settings**: Auto-Deploy **Off** (quem faz o deploy é o pipeline, só depois dos testes) e
+   Health Check Path `/saude`.
+5. Copie o **Deploy Hook** (Settings) e a URL do serviço (`https://....onrender.com`).
+6. No GitHub, em **Settings > Secrets and variables > Actions**: crie o secret
+   `RENDER_DEPLOY_HOOK_URL` com o deploy hook e, na aba Variables, a variável `URL_PRODUCAO` com a
+   URL do serviço.
+
+Uma só instância (`--workers 1`) porque a ocorrência pendente fica na memória do processo. No plano
+gratuito o disco é temporário: o banco SQLite volta aos dados de exemplo a cada deploy ou reinício.
 ## Processo usado (Fase 3)
 
 Este módulo é o **Sprint 1** do processo customizado (Scrum + XP + RUP + MPS.BR nível G):
@@ -74,6 +106,8 @@ ccreplan/
   web/              telas em Flask
   dados_exemplo.py  programação simulada da Clínica São Lucas
 tests/              testes unitários e construtor de cenários
+scripts/            script do pipeline que cria as issues de code smells
+.github/workflows/  pipeline de CI/CD
 docs/               artefatos do Sprint 1 e medidas contra code smells
 ```
 ## Declaração de Uso de IA

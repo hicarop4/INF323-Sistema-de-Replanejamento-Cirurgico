@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta
 
 from flask import (
@@ -70,6 +71,12 @@ def _ler_ocorrencia(form) -> Ocorrencia | None:
     return Ocorrencia(
         tipo, recurso, periodo, form.get("descricao", "").strip(), quantidade
     )
+
+
+@rotas.get("/saude")
+def saude():
+    """Usada pelo pipeline para confirmar que o commit novo está em produção."""
+    return jsonify(status="ok", versao=os.environ.get("RENDER_GIT_COMMIT", "local"))
 
 
 @rotas.before_request

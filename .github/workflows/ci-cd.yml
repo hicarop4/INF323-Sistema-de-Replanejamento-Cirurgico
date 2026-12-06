@@ -1,0 +1,89 @@
+name: CI/CD
+
+# Roda a cada commit recebido, em qualquer branch.
+# 1. Testes unitários
+# 2. Detecção de code smells (ruff + pylint)
+# 3. Uma issue por ocorrência de smell
+# 4. Deploy no Render se todos os testes passarem (só no main ou quando disparado à mão)
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Testes unitários
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar dependências
+        run: pip install -r requirements-dev.txt
+      - name: Rodar a suíte de testes
+        run: pytest --cov=ccreplan --cov-report=term-missing
+
+  smells:
+    name: Code smells e issues
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar ruff e pylint
+        run: pip install -r requirements-dev.txt
+      - name: Classes grandes, métodos longos e muitos parâmetros (ruff)
+        run: |
+          ruff check ccreplan tests --output-format concise --exit-zero
+          ruff check ccreplan tests --output-format json --exit-zero > ruff.json
+      - name: Código duplicado (pylint)
+        run: pylint ccreplan tests --output-format=json --exit-zero > pylint.json
+      - name: Criar uma issue para cada ocorrência
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/issues_de_smells.py ruff.json pylint.json
+
+  deploy:
+    name: Deploy em produção (Render)
+    needs: testes
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: producao
+    environment:
+      name: producao
+      url: ${{ vars.URL_PRODUCAO }}
+    steps:
+      - name: Disparar o deploy do commit testado
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::Configure o secret RENDER_DEPLOY_HOOK_URL (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          curl -fsS -X POST "${HOOK}&ref=${GITHUB_SHA}"
+      - name: Esperar o commit novo entrar no ar
+        env:
+          URL: ${{ vars.URL_PRODUCAO }}
+        run: |
+          for tentativa in $(seq 1 60); do
+            versao=$(curl -fsS "$URL/saude" | jq -r .versao 2>/dev/null || true)
+            if [ "$versao" = "$GITHUB_SHA" ]; then
+              echo "Em produção: $URL (commit $versao)"
+              exit 0
+            fi
+            echo "Aguardando o Render ($tentativa/60), versão no ar: ${versao:-indisponível}"
+            sleep 15
+          done
+          echo "::error::O commit $GITHUB_SHA não entrou no ar em 15 minutos."
+          exit 1

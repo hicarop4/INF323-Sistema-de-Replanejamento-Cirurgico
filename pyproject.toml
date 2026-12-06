@@ -1,0 +1,37 @@
+[project]
+name = "ccreplan"
+version = "0.2.0"
+description = "CC-Replan: replanejamento da programação do centro cirúrgico (INF 323, Grupo 4)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# ---------------------------------------------------------------------------
+# Code smells detectados pelo pipeline de CI/CD (.github/workflows/ci-cd.yml).
+# Cada ocorrência vira uma issue (scripts/issues_de_smells.py).
+#   Classe Grande ................. PLR0904 (muitos métodos públicos)
+#   Método Longo .................. PLR0915 (muitos comandos) e C901 (complexidade)
+#   Método com Muitos Parâmetros .. PLR0913
+#   Código Duplicado .............. pylint duplicate-code (R0801), abaixo
+# ---------------------------------------------------------------------------
+[tool.ruff.lint]
+preview = true                  # PLR0904 ainda é uma regra em preview no ruff
+explicit-preview-rules = true   # liga só as regras de preview listadas aqui
+select = ["PLR0904", "PLR0915", "C901", "PLR0913"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 6
+
+[tool.ruff.lint.pylint]
+max-public-methods = 10
+max-statements = 20
+max-args = 5
+
+[tool.pylint.main]
+disable = "all"
+enable = ["duplicate-code"]
+
+[tool.pylint.similarities]
+min-similarity-lines = 5
+ignore-imports = true
