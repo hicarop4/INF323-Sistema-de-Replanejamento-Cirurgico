@@ -64,16 +64,12 @@ def test_atraso_afeta_a_cirurgia_seguinte_da_sala_e_nao_a_propria():
     assert afetadas(cenario, atraso) == ["c2"]
 
 
-def test_atraso_antes_do_inicio_desloca_a_cirurgia_e_preserva_a_duracao():
-    centro = Cenario().com_cirurgia("c1", "08:00").construir()
-    atraso = Ocorrencia(
-        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("08:00", "09:30")
-    )
-
-    atrasada = analisar(atraso, centro).centro.cirurgia("c1")
-
-    assert atrasada.horario == intervalo("09:30", "10:30")
-    assert atrasada.situacao is Situacao.AGENDADA
+def test_atraso_estende_a_cirurgia_ate_o_fim_informado_sem_mudar_o_inicio():
+    centro = Cenario().com_cirurgia("c1", "08:00").construir()  # 08:00-09:00
+    for periodo in (intervalo("08:00", "11:00"), intervalo("09:00", "11:00")):
+        atraso = Ocorrencia(TipoOcorrencia.ATRASO_CIRURGIA, "c1", periodo)
+        atrasada = analisar(atraso, centro).centro.cirurgia("c1")
+        assert atrasada.horario == intervalo("08:00", "11:00")
 
 
 def test_atraso_que_termina_antes_do_inicio_marcado_nao_muda_a_cirurgia():
@@ -93,7 +89,7 @@ def test_atraso_futuro_afeta_cirurgias_conflitantes_e_opcoes_resolvem_agenda():
         .construir()
     )
     atraso = Ocorrencia(
-        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("08:00", "09:00")
+        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("08:00", "10:00")
     )
     analise = analisar(atraso, centro)
 
@@ -147,3 +143,11 @@ def test_cirurgia_que_ja_tinha_problema_nao_e_atribuida_a_ocorrencia():
 
 def test_descricao_do_tipo_para_a_tela():
     assert TipoOcorrencia.AUSENCIA_PROFISSIONAL.value == "Ausência de profissional"
+
+
+def test_atraso_com_fim_antes_do_termino_previsto_nao_muda_a_cirurgia():
+    centro = Cenario().com_cirurgia("c1", "08:00").construir()
+    atraso = Ocorrencia(
+        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("08:00", "08:45")
+    )
+    assert analisar(atraso, centro).centro.cirurgia("c1") == centro.cirurgia("c1")

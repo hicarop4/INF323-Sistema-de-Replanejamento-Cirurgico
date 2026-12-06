@@ -362,3 +362,13 @@ def test_adiar_guarda_o_horario_original_e_mudar_de_sala_nao():
     assert original_depois_de("Adiar no mesmo dia") == intervalo("09:30", "10:30")
     assert original_depois_de("Adiar para outro dia") == intervalo("09:30", "10:30")
     assert original_depois_de("Realocar em outra sala") is None
+
+
+def test_gera_no_maximo_as_3_melhores_opcoes():
+    cenario = Cenario().com_cirurgia("c1", "08:00").com_cirurgia("c2", "10:00")
+    sala = Ocorrencia(TipoOcorrencia.SALA_INDISPONIVEL, "S1", DIA_TODO)
+    analise = analisar(sala, cenario.construir())
+    todas = gerar_opcoes(analise, maximo=None)
+    melhores = gerar_opcoes(analise)
+    assert len(todas) > 3
+    assert melhores == todas[:3]
