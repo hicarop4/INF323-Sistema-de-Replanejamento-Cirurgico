@@ -179,8 +179,6 @@ def _opcao_em_dicionario(opcao: Opcao) -> dict:
             impacto.capacidade_perdida_agenda_original_min
         ),
         "cirurgias_com_agenda_alterada": impacto.cirurgias_com_agenda_alterada,
-        "cancelamentos": impacto.cancelamentos,
-        "tempo_espera_total_min": impacto.tempo_espera_total_min,
         "restricoes_no_limite": list(impacto.restricoes_no_limite),
         "movimentos": [
             {"cirurgia": m.original.id, "de": _linha_da_cirurgia(m.original),

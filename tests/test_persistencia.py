@@ -69,7 +69,7 @@ def test_decisao_fica_registrada_no_banco(banco):
     assert not registro.rejeitada
 
 
-def test_auditoria_persiste_todas_as_metricas_de_impacto(tmp_path, banco):
+def test_auditoria_persiste_metricas_ativas_e_restricoes_no_limite(tmp_path, banco):
     _, opcoes = decisao_tomada(banco)
     with sqlite3.connect(tmp_path / "ccreplan.sqlite3") as con:
         (dados_opcoes,) = con.execute("SELECT opcoes FROM decisoes").fetchone()
@@ -82,9 +82,9 @@ def test_auditoria_persiste_todas_as_metricas_de_impacto(tmp_path, banco):
     assert dados["cirurgias_com_agenda_alterada"] == (
         impacto.cirurgias_com_agenda_alterada
     )
-    assert dados["cancelamentos"] == impacto.cancelamentos
-    assert dados["tempo_espera_total_min"] == impacto.tempo_espera_total_min
     assert dados["restricoes_no_limite"] == list(impacto.restricoes_no_limite)
+    assert "cancelamentos" not in dados
+    assert "tempo_espera_total_min" not in dados
 
 
 def test_decisao_rejeitada_fica_sem_opcao_adotada(banco):

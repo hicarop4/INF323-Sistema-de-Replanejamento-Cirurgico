@@ -65,13 +65,23 @@ def recursos_por_tipo(centro: CentroCirurgico) -> dict[str, list[tuple[str, str]
         (c for c in centro.cirurgias if c.ocupa_recursos),
         key=lambda c: c.horario.inicio,
     )
+    profissionais = sorted(
+        cadastros.profissionais,
+        key=lambda p: (
+            p.funcao.value.casefold(),
+            p.nome.removeprefix("Dr. ").removeprefix("Dra. ").casefold(),
+        ),
+    )
     return {
         TipoOcorrencia.AUSENCIA_PROFISSIONAL.name: [
-            (p.id, descrever_profissional(p)) for p in cadastros.profissionais
+            (p.id, descrever_profissional(p)) for p in profissionais
         ],
         TipoOcorrencia.SALA_INDISPONIVEL.name: _por_nome(cadastros.salas),
         TipoOcorrencia.INSTRUMENTO_INDISPONIVEL.name: _por_nome(cadastros.instrumentos),
-        TipoOcorrencia.PACIENTE_INDISPONIVEL.name: _por_nome(cadastros.pacientes),
+        TipoOcorrencia.PACIENTE_INDISPONIVEL.name: [
+            (p.id, p.nome)
+            for p in sorted(cadastros.pacientes, key=lambda p: p.nome.casefold())
+        ],
         TipoOcorrencia.ATRASO_CIRURGIA.name: [
             (
                 c.id,

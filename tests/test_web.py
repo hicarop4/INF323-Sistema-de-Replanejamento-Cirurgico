@@ -22,6 +22,8 @@ def test_inicio_mostra_a_programacao_do_dia_por_sala(cliente):
         "Sala 02",
         "Sala 03",
         "Artroplastia",
+        "Exemplo: sem especialidade específica",
+        "Exemplo: ortopedia ou neurocirurgia",
         "Registrar ocorrência",
     ):
         assert esperado in pagina
@@ -35,11 +37,11 @@ def test_registrar_ocorrencia_mostra_as_opcoes_ordenadas(cliente):
     assert "Opções de replanejamento" in pagina
     assert "Opção A" in pagina
     assert "Substituir profissional" in pagina
-    assert "Capacidade perdida na agenda original" in pagina
+    assert "Tempo de sala afetado" in pagina
     assert "Cirurgias com agenda alterada" in pagina
-    assert "Cancelamentos" in pagina
-    assert "Tempo de espera total até a nova data" in pagina
-    assert "Restrições no limite (desempate)" in pagina
+    assert "Cancelamentos:" not in pagina
+    assert "Tempo de espera total até a nova data" not in pagina
+    assert "Restrições no limite" not in pagina
 
 
 def test_ocorrencia_sem_cirurgias_afetadas(cliente):
@@ -120,6 +122,24 @@ def test_programacao_de_exemplo_e_montada_no_dia_pedido():
     centro = centro_de_exemplo(DIA)
     tres_dias = {DIA, DIA + timedelta(days=1), DIA + timedelta(days=2)}
     assert {c.horario.inicio.date() for c in centro.cirurgias} == tres_dias
+
+
+def test_cada_sala_tem_nova_cirurgia_de_exemplo_em_cada_dia():
+    centro = centro_de_exemplo(DIA)
+    novos_ids = {f"c{i}" for i in range(30, 39)}
+
+    for deslocamento in range(3):
+        dia = DIA + timedelta(days=deslocamento)
+        for sala in centro.cadastros.salas:
+            assert (
+                sum(
+                    c.id in novos_ids
+                    and c.sala_id == sala.id
+                    and c.horario.inicio.date() == dia
+                    for c in centro.cirurgias
+                )
+                == 1
+            )
 
 
 def test_opcao_de_adiar_mostra_para_qual_dia(cliente):

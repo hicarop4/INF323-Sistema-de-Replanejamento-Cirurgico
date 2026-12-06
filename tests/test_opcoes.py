@@ -67,8 +67,6 @@ def test_adiar_no_mesmo_dia_respeita_a_higienizacao_e_mostra_a_restricao_no_limi
     assert movimento.nova.horario == intervalo("09:50", "10:50")
     assert movimento.nova.sala_id == "S1"
     assert adiar.impacto.cirurgias_com_agenda_alterada == 1
-    assert adiar.impacto.tempo_espera_total_min == 20
-    assert adiar.impacto.cancelamentos == 0
     assert "limpeza da Sala 01" in adiar.impacto.restricoes_no_limite
 
 
@@ -89,18 +87,16 @@ def test_opcoes_repetidas_aparecem_uma_vez_so():
 
 def test_ordenacao_usa_a_prioridade_de_cada_metrica_na_ordem_definida():
     impactos = [
-        Impacto(1, 0, 0, 0, ()),
-        Impacto(0, 10, 10, 10, ("limite",)),
-        Impacto(0, 2, 1, 0, ()),
-        Impacto(0, 2, 0, 120, ("limite",)),
-        Impacto(0, 2, 0, 60, ("limite", "outro limite")),
-        Impacto(0, 2, 0, 60, ("limite",)),
+        Impacto(1, 0, ()),
+        Impacto(0, 10, ()),
+        Impacto(0, 2, ("limite", "outro limite")),
+        Impacto(0, 2, ("limite",)),
+        Impacto(0, 2, ()),
     ]
 
     ordenados = sorted(impactos, key=lambda impacto: impacto.chave())
 
     assert ordenados == [
-        impactos[5],
         impactos[4],
         impactos[3],
         impactos[2],
@@ -109,7 +105,7 @@ def test_ordenacao_usa_a_prioridade_de_cada_metrica_na_ordem_definida():
     ]
 
 
-def test_adiamento_em_datas_distintas_preserva_capacidade_mas_altera_espera():
+def test_adiamento_em_datas_distintas_perde_a_duracao_na_agenda_original():
     centro = Cenario().com_cirurgia("c1", "08:00").construir()
     original = centro.cirurgia("c1")
     dois_dias = Movimento(
@@ -123,8 +119,6 @@ def test_adiamento_em_datas_distintas_preserva_capacidade_mas_altera_espera():
 
     assert dois_dias.capacidade_perdida_agenda_original_min == 60
     assert tres_dias.capacidade_perdida_agenda_original_min == 60
-    assert dois_dias.tempo_espera_min == 2 * 24 * 60
-    assert tres_dias.tempo_espera_min == 3 * 24 * 60
 
 
 def test_substituir_profissional_e_a_opcao_de_menor_impacto_na_ausencia():
@@ -136,8 +130,6 @@ def test_substituir_profissional_e_a_opcao_de_menor_impacto_na_ausencia():
     assert melhor.descricao == "Substituir profissional"
     assert melhor.impacto.capacidade_perdida_agenda_original_min == 0
     assert melhor.impacto.cirurgias_com_agenda_alterada == 0
-    assert melhor.impacto.cancelamentos == 0
-    assert melhor.impacto.tempo_espera_total_min == 0
     assert melhor.movimentos[0].nova.equipe == {"cir1", "anest2", "enf1"}
 
 
@@ -275,7 +267,6 @@ def test_adiar_para_outro_dia_sugere_o_dia_seguinte_no_mesmo_horario_e_sala():
     assert nova.sala_id == "S1"
     assert nova.situacao is Situacao.AGENDADA
     assert adiar.impacto.capacidade_perdida_agenda_original_min == 60
-    assert adiar.impacto.tempo_espera_total_min == 24 * 60
 
 
 def test_adiar_para_outro_dia_pula_os_dias_em_que_o_recurso_continua_indisponivel():
@@ -320,8 +311,6 @@ def test_plano_misto_cancela_apenas_as_cirurgias_sem_solucao():
     assert depois.cirurgia("c2").situacao is Situacao.CANCELADA
     assert depois.cirurgia("c3") == analise.centro.cirurgia("c3")
     assert mista.impacto.cirurgias_com_agenda_alterada == 2
-    assert mista.impacto.cancelamentos == 1
-    assert mista.impacto.tempo_espera_total_min == 0
 
 
 def test_sem_cirurgias_afetadas_nao_ha_opcoes():

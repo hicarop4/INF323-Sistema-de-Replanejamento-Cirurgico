@@ -13,11 +13,8 @@
       <label class="card">
         <input type="radio" name="opcao" value="{{ loop.index0 }}" {% if loop.first %}checked{% endif %} style="width:auto">
         <strong>Opção {{ LETRAS[loop.index0] }}{% if loop.first %} ★{% endif %}</strong> – {{ opcao.descricao }}<br>
-        Capacidade perdida na agenda original: <strong>{{ opcao.impacto.capacidade_perdida_agenda_original_min|duracao }}</strong><br>
+        Tempo de sala afetado: <strong>{{ opcao.impacto.capacidade_perdida_agenda_original_min|duracao }}</strong><br>
         Cirurgias com agenda alterada: <strong>{{ opcao.impacto.cirurgias_com_agenda_alterada }}</strong><br>
-        Cancelamentos: <strong>{{ opcao.impacto.cancelamentos }}</strong><br>
-        Tempo de espera total até a nova data: <strong>{{ opcao.impacto.tempo_espera_total_min|duracao }}</strong><br>
-        Restrições no limite (desempate): {{ opcao.impacto.restricoes_no_limite|join(", ") or "nenhuma" }}
         <ul>{% for m in opcao.movimentos %}<li>{{ rotulo_cirurgia(centro, m.original) }}: {{ descrever(m, centro) }}</li>{% endfor %}</ul>
       </label>
       {% endfor %}

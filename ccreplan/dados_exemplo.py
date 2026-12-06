@@ -68,6 +68,15 @@ PACIENTES = (
     ("Z.P.R.", "Zeca Pereira Ramos"),
     ("A.B.C.", "Alice Barbosa Cunha"),
     ("D.F.G.", "Diego Ferreira Gomes"),
+    ("E.R.S.", "Elisa Ribeiro Santos"),
+    ("F.A.M.", "Felipe Almeida Martins"),
+    ("G.L.R.", "Gabriela Lima Rocha"),
+    ("H.C.P.", "Henrique Costa Pereira"),
+    ("I.M.F.", "Isabela Mendes Farias"),
+    ("J.R.A.", "João Rafael Alves"),
+    ("K.D.S.", "Karina Dias Souza"),
+    ("L.B.N.", "Leonardo Barros Nunes"),
+    ("M.C.V.", "Manuela Carvalho Vieira"),
 )
 
 
@@ -157,6 +166,7 @@ def cadastros_de_exemplo() -> Cadastros:
 
 
 AGENDA_HOJE = [
+    ("c30", "E.R.S.", "exemplo_sem_especialidade", "S1", "07:00", "tiago paulo marcos"),
     ("c1", "M.A.A.", "colecistectomia", "S1", "09:00", "helena paulo marcos"),
     ("c2", "R.C.P.", "herniorrafia", "S2", "09:30", "andre sergio bruno"),
     ("c3", "C.R.B.", "cesariana", "S3", "08:00", "rafael sergio bruno juliana"),
@@ -170,19 +180,24 @@ AGENDA_HOJE = [
     ("c11", "F.M.T.", "microdiscectomia", "S2", "16:00", "marina paulo marcos pedro"),
     ("c12", "B.L.C.", "cesariana", "S3", "17:00", "rafael sergio bruno juliana"),
     ("c13", "E.S.M.", "herniorrafia", "S1", "18:00", "andre beatriz fernanda"),
+    ("c31", "F.A.M.", "exemplo_otorrinolaringologia", "S2", "11:00", "sara beatriz marcos"),
+    ("c32", "G.L.R.", "exemplo_dois_urologistas", "S3", "09:30", "tiago camila lucia carla"),
 ]  # fmt: skip
 
 AGENDA_AMANHA = [
     ("c14", "R.A.S.", "colecistectomia", "S1", "07:30", "helena paulo marcos"),
     ("c15", "G.H.M.", "herniorrafia", "S1", "09:30", "andre lucia carla"),
     ("c16", "L.F.C.", "cesariana", "S1", "11:00", "rafael sergio bruno juliana"),
-    ("c17", "M.V.P.", "colecistectomia", "S1", "14:00", "helena paulo marcos"),
+    ("c17", "M.V.P.", "colecistectomia", "S1", "14:30", "helena paulo marcos"),
     ("c18", "N.C.D.", "artroplastia", "S2", "08:00", "carlos beatriz fernanda pedro"),
     ("c19", "O.S.R.", "microdiscectomia", "S2", "11:00", "marina paulo marcos pedro"),
     ("c20", "P.M.L.", "herniorrafia", "S2", "15:00", "andre lucia carla"),
     ("c21", "Q.A.B.", "cesariana", "S3", "08:00", "rafael sergio bruno juliana"),
     ("c22", "S.T.F.", "herniorrafia", "S3", "10:30", "helena beatriz fernanda"),
     ("c23", "U.R.G.", "artroplastia", "S3", "13:00", "carlos beatriz fernanda pedro"),
+    ("c33", "H.C.P.", "exemplo_oftalmologia", "S1", "13:00", "lucas lucia carla"),
+    ("c34", "I.M.F.", "exemplo_ortopedia_ou_neurocirurgia", "S2", "13:30", "marina sergio bruno"),
+    ("c35", "J.R.A.", "exemplo_cirurgia_vascular", "S3", "16:00", "eduardo sergio bruno"),
 ]  # fmt: skip
 
 AGENDA_DEPOIS_DE_AMANHA = [
@@ -192,6 +207,9 @@ AGENDA_DEPOIS_DE_AMANHA = [
     ("c27", "Z.P.R.", "microdiscectomia", "S2", "09:00", "marina beatriz fernanda pedro"),
     ("c28", "A.B.C.", "artroplastia", "S2", "14:00", "carlos paulo marcos pedro"),
     ("c29", "D.F.G.", "herniorrafia", "S3", "08:30", "helena sergio bruno"),
+    ("c36", "K.D.S.", "exemplo_urologia", "S2", "07:00", "camila sergio bruno"),
+    ("c37", "L.B.N.", "exemplo_geral_e_vascular", "S3", "12:00", "helena eduardo sergio bruno"),
+    ("c38", "M.C.V.", "exemplo_otorrinolaringologia", "S1", "16:00", "sara lucia marcos"),
 ]  # fmt: skip
 
 AGENDAS = (AGENDA_HOJE, AGENDA_AMANHA, AGENDA_DEPOIS_DE_AMANHA)

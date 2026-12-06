@@ -32,13 +32,6 @@ class Movimento:
         return max(0, int(atraso.total_seconds() // 60))
 
     @property
-    def tempo_espera_min(self) -> int:
-        if not self.nova.ocupa_recursos:
-            return 0
-        espera = self.nova.horario.inicio - self.original.horario.inicio
-        return max(0, int(espera.total_seconds() // 60))
-
-    @property
     def adia(self) -> bool:
         return (
             self.nova.ocupa_recursos
@@ -54,28 +47,17 @@ class Movimento:
             depois.situacao,
         )
 
-    @property
-    def cancelada(self) -> bool:
-        return (
-            self.original.situacao is not Situacao.CANCELADA
-            and self.nova.situacao is Situacao.CANCELADA
-        )
-
 
 @dataclass(frozen=True)
 class Impacto:
     capacidade_perdida_agenda_original_min: int
     cirurgias_com_agenda_alterada: int
-    cancelamentos: int
-    tempo_espera_total_min: int
     restricoes_no_limite: tuple[str, ...]
 
-    def chave(self) -> tuple[int, int, int, int, int]:
+    def chave(self) -> tuple[int, int, int]:
         return (
             self.capacidade_perdida_agenda_original_min,
             self.cirurgias_com_agenda_alterada,
-            self.cancelamentos,
-            self.tempo_espera_total_min,
             len(self.restricoes_no_limite),
         )
 
@@ -246,8 +228,6 @@ def _impacto(movimentos, centro, validador) -> Impacto:
             m.capacidade_perdida_agenda_original_min for m in movimentos
         ),
         cirurgias_com_agenda_alterada=sum(m.agenda_alterada for m in movimentos),
-        cancelamentos=sum(m.cancelada for m in movimentos),
-        tempo_espera_total_min=sum(m.tempo_espera_min for m in movimentos),
         restricoes_no_limite=tuple(dict.fromkeys(limites)),
     )
 

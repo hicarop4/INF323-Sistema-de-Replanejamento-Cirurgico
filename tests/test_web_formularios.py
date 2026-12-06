@@ -101,6 +101,40 @@ def test_recursos_agrupados_pelo_tipo_de_ocorrencia():
     assert "L.M." in dict(recursos["PACIENTE_INDISPONIVEL"])
 
 
+def test_pacientes_indisponiveis_sao_listados_em_ordem_alfabetica():
+    recursos = recursos_por_tipo(centro_de_exemplo())
+    nomes = [nome for _, nome in recursos["PACIENTE_INDISPONIVEL"]]
+
+    assert nomes == sorted(nomes, key=str.casefold)
+
+
+def test_profissionais_sao_ordenados_por_funcao_e_depois_por_nome():
+    recursos = recursos_por_tipo(centro_de_exemplo())
+
+    assert [pid for pid, _ in recursos["AUSENCIA_PROFISSIONAL"]] == [
+        "beatriz",
+        "lucia",
+        "paulo",
+        "sergio",
+        "andre",
+        "camila",
+        "carlos",
+        "eduardo",
+        "helena",
+        "lucas",
+        "marina",
+        "rafael",
+        "sara",
+        "tiago",
+        "bruno",
+        "carla",
+        "fernanda",
+        "marcos",
+        "juliana",
+        "pedro",
+    ]
+
+
 def test_atraso_lista_so_cirurgias_agendadas_ou_em_andamento():
     centro = centro_de_exemplo(DIA).com_situacoes_em(AGORA)
     cirurgias = dict(recursos_por_tipo(centro)["ATRASO_CIRURGIA"])
