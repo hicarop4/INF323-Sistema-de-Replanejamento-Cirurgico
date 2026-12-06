@@ -1,29 +1,44 @@
 {% extends "base.html" %}
 {% block conteudo %}
+<a class="voltar" href="/">← Voltar à programação</a>
 <section>
   <h1>Opções de replanejamento</h1>
-  <p>Ocorrência: {{ analise.ocorrencia.tipo.value }} – {{ nome_do_recurso(analise.ocorrencia, centro) }} · ★ menor impacto</p>
-  <p>Período: {{ analise.ocorrencia.periodo.inicio|data_hora }} a {{ analise.ocorrencia.periodo.fim|data_hora }}{% if analise.ocorrencia.descricao %} · {{ analise.ocorrencia.descricao }}{% endif %}</p>
-  <p>Cirurgias afetadas ({{ analise.afetadas|length }}):
-    {% for c in analise.afetadas %}{{ c.horario.inicio|dia_e_hora }} {{ centro.cadastros.sala(c.sala_id).nome }} {{ rotulo_cirurgia(centro, c) }}{% if not loop.last %} · {% endif %}{% endfor %}
-  </p>
+  <p class="subtitulo">Da de menor para a de maior impacto. Nada muda até você aplicar uma opção.</p>
+  <div class="resumo-ocorrencia">
+    <p>Ocorrência: <strong>{{ analise.ocorrencia.tipo.value }}</strong>, {{ nome_do_recurso(analise.ocorrencia, centro) }}</p>
+    <p>Período: {{ analise.ocorrencia.periodo.inicio|data_hora }} a {{ analise.ocorrencia.periodo.fim|data_hora }}{% if analise.ocorrencia.descricao %} ({{ analise.ocorrencia.descricao }}){% endif %}</p>
+    <p>Cirurgias afetadas ({{ analise.afetadas|length }}):</p>
+    <ul class="afetadas">
+      {% for c in analise.afetadas %}<li>{{ c.horario.inicio|dia_e_hora }} {{ centro.cadastros.sala(c.sala_id).nome }} {{ rotulo_cirurgia(centro, c) }}</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section>
   <form method="post" action="/decisao" data-envio-sem-recarregar>
-    <div class="cards">
+    <div class="opcoes">
       {% for opcao in opcoes %}
-      <label class="card">
-        <input type="radio" name="opcao" value="{{ loop.index0 }}" {% if loop.first %}checked{% endif %} style="width:auto">
-        <strong>Opção {{ LETRAS[loop.index0] }}{% if loop.first %} ★{% endif %}</strong> – {{ opcao.descricao }}<br>
-        Tempo de sala afetado: <strong>{{ opcao.impacto.capacidade_perdida_agenda_original_min|duracao }}</strong><br>
-        Cirurgias com agenda alterada: <strong>{{ opcao.impacto.cirurgias_com_agenda_alterada }}</strong><br>
-        <ul>{% for m in opcao.movimentos %}<li>{{ rotulo_cirurgia(centro, m.original) }}: {{ descrever(m, centro) }}</li>{% endfor %}</ul>
+      <label class="opcao">
+        <input type="radio" name="opcao" value="{{ loop.index0 }}" {% if loop.first %}checked{% endif %}>
+        <span class="opcao-topo"><strong>Opção {{ LETRAS[loop.index0] }}</strong>{% if loop.first %}<span class="selo">Menor impacto</span>{% endif %}</span>
+        <span class="descricao">{{ opcao.descricao }}</span>
+        <span class="metricas">
+          <span>Tempo de sala afetado: <strong>{{ opcao.impacto.capacidade_perdida_agenda_original_min|duracao }}</strong></span>
+          <span>Cirurgias com agenda alterada: <strong>{{ opcao.impacto.cirurgias_com_agenda_alterada }}</strong></span>
+        </span>
+        <span class="movimentos">{% for m in opcao.movimentos %}<span>{{ rotulo_cirurgia(centro, m.original) }}: {{ descrever(m, centro) }}</span>{% endfor %}</span>
       </label>
       {% endfor %}
     </div>
-    <label for="justificativa">Justificativa (responsável: {{ responsavel }})</label>
-    <textarea id="justificativa" name="justificativa" rows="2" placeholder="descreva a justificativa..."></textarea>
-    <label><input type="checkbox" name="confirmado" value="1" style="width:auto"> Confirmo a decisão</label>
-    <button type="submit" name="acao" value="rejeitar">Rejeitar opções e manter programação</button>
-    <button type="submit" name="acao" value="aplicar"><strong>Aplicar opção</strong></button>
+    <div class="campo">
+      <label for="justificativa">Justificativa <span class="ajuda">(responsável: {{ responsavel }})</span></label>
+      <textarea id="justificativa" name="justificativa" rows="2" placeholder="Por que esta decisão foi tomada"></textarea>
+    </div>
+    <label class="confirmacao"><input type="checkbox" name="confirmado" value="1"> Confirmo a decisão</label>
+    <div class="acoes">
+      <button type="submit" name="acao" value="rejeitar">Rejeitar opções e manter programação</button>
+      <button type="submit" name="acao" value="aplicar" class="primario">Aplicar opção</button>
+    </div>
   </form>
 </section>
 {% endblock %}
