@@ -197,9 +197,15 @@ def _impacto(movimentos, centro, validador) -> Impacto:
 
 
 PLANOS_PADRAO = (
+
+    
     Plano("Substituir profissional", (SubstituirProfissional(),)),
     Plano("Realocar em outra sala", (MudarDeSala(),)),
     Plano("Adiar no mesmo dia", (AdiarNoDia(),)),
+    
+    #Combina diferentes estratégias entre cirurgias afetadas; uma estratégia para cada cirurgia. 
+    # Ex: Substitui profissional de uma e adia a outra. Anteriores aplicam uma estratégia
+    #a todas as cirurgias afetadas.
     Plano(
         "Realocar ou adiar no mesmo dia",
         (SubstituirProfissional(), MudarDeSala(), AdiarNoDia()),
