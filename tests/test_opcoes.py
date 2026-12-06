@@ -193,7 +193,8 @@ def test_mudar_de_sala_e_adiar_juntos_quando_separados_nao_resolvem():
     assert movimento.nova.horario == intervalo("09:30", "10:30")
 
 
-def test_mudar_de_sala_e_adiar_para_outro_dia_juntos():
+def analise_s1_fechada_e_s2_livre_so_amanha():
+    """S1 fecha por 60 dias e S2 está ocupada hoje: a cirurgia só cabe na S2, amanhã."""
     cenario = Cenario()
     procedimento = cenario.procedimentos["colecistectomia"]
     cenario.com_procedimento(
@@ -205,26 +206,30 @@ def test_mudar_de_sala_e_adiar_para_outro_dia_juntos():
     ocorrencia = Ocorrencia(
         TipoOcorrencia.SALA_INDISPONIVEL, "S1", sala_s1_indisponivel
     )
+    return analisar(ocorrencia, cenario.construir())
 
-    analise = analisar(ocorrencia, cenario.construir())
-    opcoes = gerar_opcoes(analise)
+
+AMANHA_AS_8 = intervalo("08:00", "09:00").deslocado(24 * 60)
+
+
+def test_mudar_de_sala_e_adiar_para_outro_dia_juntos():
+    opcoes = gerar_opcoes(analise_s1_fechada_e_s2_livre_so_amanha())
     descricoes = {opcao.descricao for opcao in opcoes}
     assert "Realocar em outra sala" not in descricoes
     assert "Adiar para outro dia" not in descricoes
-    combinada = por_descricao(opcoes, "Mudar de sala e adiar para outro dia")
-    movimento = combinada.movimentos[0]
 
-    assert movimento.nova.sala_id == "S2"
-    assert movimento.nova.horario == intervalo("08:00", "09:00").deslocado(24 * 60)
+    (movimento,) = por_descricao(opcoes, "Mudar de sala e adiar para outro dia").movimentos
+    assert (movimento.nova.sala_id, movimento.nova.horario) == ("S2", AMANHA_AS_8)
 
+
+def test_cancelamento_replaneja_o_que_tem_solucao_mudando_de_sala_e_dia():
+    analise = analise_s1_fechada_e_s2_livre_so_amanha()
     cancelamento = gerar_opcoes(analise, planos=PLANOS_CANCELAMENTO)
+
     mista = por_descricao(cancelamento, "Replanejar e cancelar as sem solução")
-    (movimento_replanejado,) = mista.movimentos
-    assert movimento_replanejado.nova.sala_id == "S2"
-    assert movimento_replanejado.nova.horario == intervalo("08:00", "09:00").deslocado(
-        24 * 60
-    )
-    assert movimento_replanejado.nova.situacao is Situacao.AGENDADA
+    (movimento,) = mista.movimentos
+    assert (movimento.nova.sala_id, movimento.nova.horario) == ("S2", AMANHA_AS_8)
+    assert movimento.nova.situacao is Situacao.AGENDADA
 
 
 def test_troca_de_sala_para_cirurgia_em_horario_ocupado_exige_adiamento():
