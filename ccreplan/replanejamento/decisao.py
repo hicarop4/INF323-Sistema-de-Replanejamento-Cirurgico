@@ -77,4 +77,6 @@ def decidir(
             pedido.momento,
         )
     )
-    return escolhida.aplicar_em(analise.centro) if escolhida else analise.centro
+    return (
+        escolhida.aplicar_em(analise.centro) if escolhida else analise.centro_original
+    )

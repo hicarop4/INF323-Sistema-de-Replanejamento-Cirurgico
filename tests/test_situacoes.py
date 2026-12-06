@@ -36,3 +36,15 @@ def test_em_andamento_fica_concluida_quando_passa_do_fim():
         centro.com_situacoes_em(hora("09:30")).cirurgia("c1").situacao
         is Situacao.CONCLUIDA
     )
+
+
+def test_em_andamento_volta_a_agendada_se_o_inicio_ainda_e_futuro():
+    centro = (
+        Cenario()
+        .com_cirurgia("c1", "08:00", situacao=Situacao.EM_ANDAMENTO)
+        .construir()
+    )
+    assert (
+        centro.com_situacoes_em(hora("07:00")).cirurgia("c1").situacao
+        is Situacao.AGENDADA
+    )

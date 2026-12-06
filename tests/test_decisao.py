@@ -64,7 +64,7 @@ def test_decisao_registra_tudo_para_auditoria(cenario):
 def test_rejeitar_todas_registra_a_decisao_e_mantem_a_programacao(cenario):
     analise, opcoes, auditoria = cenario
     centro = decidir(analise, opcoes, None, pedido("Aguardar a equipe"), auditoria)
-    assert centro.cirurgia("c2") == analise.centro.cirurgia("c2")
+    assert centro == analise.centro_original
     assert auditoria.decisoes()[0].rejeitada
 
 

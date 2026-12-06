@@ -148,5 +148,10 @@ def decisao():
     except DecisaoInvalida as erro:
         return _avisar(f"{erro}.", "/opcoes")
     clinica.pendente = None
-    flash("Programação atualizada. Decisão registrada para auditoria.")
+    if indice is None:
+        flash(
+            "Opções rejeitadas. A programação foi mantida; decisão registrada para auditoria."
+        )
+    else:
+        flash("Programação atualizada. Decisão registrada para auditoria.")
     return _seguir_para("/")

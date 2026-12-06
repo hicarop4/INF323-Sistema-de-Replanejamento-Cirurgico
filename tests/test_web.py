@@ -22,11 +22,18 @@ def test_inicio_mostra_a_programacao_do_dia_por_sala(cliente):
         "Sala 02",
         "Sala 03",
         "Artroplastia",
-        "Exemplo: sem especialidade específica",
-        "Exemplo: ortopedia ou neurocirurgia",
+        "Excisão de lipoma",
+        "Ureteroscopia",
+        "Facoemulsificação",
+        "Septoplastia",
+        "Safenectomia",
+        "Artrodese de coluna",
+        "Prostatectomia radical",
+        "Ressecção de tumor retroperitoneal",
         "Registrar ocorrência",
     ):
         assert esperado in pagina
+    assert "Exemplo: " not in pagina
 
 
 def test_registrar_ocorrencia_mostra_as_opcoes_ordenadas(cliente):
@@ -80,9 +87,13 @@ def test_aplicar_opcao_atualiza_e_registra_para_auditoria(cliente):
 
 def test_rejeitar_todas_registra_como_rejeitadas(cliente):
     cliente.post("/ocorrencias", data=AUSENCIA_DO_ANESTESISTA)
+    clinica = cliente.application.extensions["clinica"]
+    centro_antes = clinica.centro
     dados = {"justificativa": "Aguardar retorno", "confirmado": "1", "acao": "rejeitar"}
     pagina = texto(cliente.post("/decisao", data=dados, follow_redirects=True))
     assert "Rejeitadas" in pagina
+    assert "A programação foi mantida" in pagina
+    assert clinica.centro == centro_antes
 
 
 def test_recursos_mostram_a_especialidade_do_cirurgiao(cliente):

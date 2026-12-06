@@ -1,7 +1,9 @@
 """Registrar ocorrência: o sistema identifica sozinho as cirurgias afetadas."""
 
 from ccreplan.dominio.modelos import Situacao
+from ccreplan.dominio.regras import Validador
 from ccreplan.replanejamento.ocorrencias import Ocorrencia, TipoOcorrencia, analisar
+from ccreplan.replanejamento.opcoes import gerar_opcoes
 from tests.construtor import Cenario, intervalo
 
 OUTRA_EQUIPE = ("cir2", "anest2", "enf2")
@@ -62,6 +64,52 @@ def test_atraso_afeta_a_cirurgia_seguinte_da_sala_e_nao_a_propria():
     assert afetadas(cenario, atraso) == ["c2"]
 
 
+def test_atraso_antes_do_inicio_desloca_a_cirurgia_e_preserva_a_duracao():
+    centro = Cenario().com_cirurgia("c1", "08:00").construir()
+    atraso = Ocorrencia(
+        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("08:00", "09:30")
+    )
+
+    atrasada = analisar(atraso, centro).centro.cirurgia("c1")
+
+    assert atrasada.horario == intervalo("09:30", "10:30")
+    assert atrasada.situacao is Situacao.AGENDADA
+
+
+def test_atraso_que_termina_antes_do_inicio_marcado_nao_muda_a_cirurgia():
+    centro = Cenario().com_cirurgia("c1", "08:00").construir()
+    atraso = Ocorrencia(
+        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("07:00", "07:30")
+    )
+
+    assert analisar(atraso, centro).centro.cirurgia("c1") == centro.cirurgia("c1")
+
+
+def test_atraso_futuro_afeta_cirurgias_conflitantes_e_opcoes_resolvem_agenda():
+    centro = (
+        Cenario()
+        .com_cirurgia("c1", "08:00")
+        .com_cirurgia("c2", "09:30", equipe=OUTRA_EQUIPE)
+        .construir()
+    )
+    atraso = Ocorrencia(
+        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("08:00", "09:00")
+    )
+    analise = analisar(atraso, centro)
+
+    assert [cirurgia.id for cirurgia in analise.afetadas] == ["c2"]
+    opcoes = gerar_opcoes(analise)
+    assert opcoes
+    validador = Validador()
+    for opcao in opcoes:
+        depois = opcao.aplicar_em(analise.centro)
+        assert all(
+            validador.e_valida(cirurgia, depois)
+            for cirurgia in depois.cirurgias
+            if cirurgia.ocupa_recursos
+        )
+
+
 def test_cirurgia_atrasada_passa_a_ocupar_a_sala_por_mais_tempo():
     centro = Cenario().com_cirurgia("c1", "08:00").construir()
     atraso = Ocorrencia(
@@ -78,6 +126,15 @@ def test_ocorrencia_que_nao_atinge_ninguem():
         TipoOcorrencia.AUSENCIA_PROFISSIONAL, "anest2", intervalo("07:00", "19:00")
     )
     assert afetadas(cenario, ausencia) == []
+
+
+def test_ocorrencia_pode_afetar_cirurgia_que_ja_esta_em_andamento():
+    cenario = Cenario().com_cirurgia("c1", "08:00", situacao=Situacao.EM_ANDAMENTO)
+    sala = Ocorrencia(
+        TipoOcorrencia.SALA_INDISPONIVEL, "S1", intervalo("08:30", "10:00")
+    )
+
+    assert afetadas(cenario, sala) == ["c1"]
 
 
 def test_cirurgia_que_ja_tinha_problema_nao_e_atribuida_a_ocorrencia():

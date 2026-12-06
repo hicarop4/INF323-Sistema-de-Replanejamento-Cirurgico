@@ -210,9 +210,12 @@ class Plano:
         afetadas = {c.id for c in analise.afetadas}
         return all(
             validador.e_valida(c, depois)
-            for c in depois.agendadas()
-            if c.id in afetadas
-            or validador.e_valida(analise.centro.cirurgia(c.id), analise.centro)
+            for c in depois.cirurgias
+            if c.ocupa_recursos
+            and (
+                c.id in afetadas
+                or validador.e_valida(analise.centro.cirurgia(c.id), analise.centro)
+            )
         )
 
 

@@ -34,7 +34,9 @@ class Ocorrencia:
     """Acontecimento que afeta a programação do dia.
 
     `periodo` vai do registro até o fim do tempo em que o recurso fica afetado. No atraso de
-    cirurgia, `recurso_id` é a cirurgia atrasada e a duração do período é o atraso.
+    cirurgia, `recurso_id` é a cirurgia atrasada e a duração do período é o atraso. Se ele começa
+    antes do horário marcado, a cirurgia começa quando o atraso termina; se já começou, sua duração
+    é estendida.
     """
 
     tipo: TipoOcorrencia
@@ -53,15 +55,24 @@ class Ocorrencia:
 
     def _atrasar(self, centro: CentroCirurgico) -> CentroCirurgico:
         cirurgia = centro.cirurgia(self.recurso_id)
-        horario = cirurgia.horario.estendido(self.periodo.duracao_min)
-        return centro.com_cirurgia(
-            cirurgia.remarcada(horario).com_situacao(Situacao.EM_ANDAMENTO)
-        )
+        if self.periodo.fim <= cirurgia.horario.inicio:
+            return centro
+        if self.periodo.inicio <= cirurgia.horario.inicio:
+            horario = Intervalo.a_partir(
+                max(cirurgia.horario.inicio, self.periodo.fim),
+                cirurgia.horario.duracao_min,
+            )
+            situacao = Situacao.AGENDADA
+        else:
+            horario = cirurgia.horario.estendido(self.periodo.duracao_min)
+            situacao = Situacao.EM_ANDAMENTO
+        return centro.com_cirurgia(cirurgia.remarcada(horario).com_situacao(situacao))
 
 
 @dataclass(frozen=True)
 class Analise:
     ocorrencia: Ocorrencia
+    centro_original: CentroCirurgico
     centro: CentroCirurgico
     afetadas: tuple[Cirurgia, ...]
 
@@ -74,8 +85,13 @@ def analisar(
     depois = ocorrencia.aplicar(centro)
     afetadas = tuple(
         cirurgia
-        for cirurgia in depois.agendadas()
+        for cirurgia in depois.cirurgias
+        if cirurgia.ocupa_recursos
+        and not (
+            ocorrencia.tipo is TipoOcorrencia.ATRASO_CIRURGIA
+            and cirurgia.id == ocorrencia.recurso_id
+        )
         if validador.e_valida(centro.cirurgia(cirurgia.id), centro)
         and not validador.e_valida(cirurgia, depois)
     )
-    return Analise(ocorrencia, depois, afetadas)
+    return Analise(ocorrencia, centro, depois, afetadas)

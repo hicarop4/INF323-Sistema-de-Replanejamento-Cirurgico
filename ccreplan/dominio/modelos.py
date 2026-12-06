@@ -209,4 +209,4 @@ class Cirurgia:
             return Situacao.CONCLUIDA
         if self.horario.inicio <= momento:
             return Situacao.EM_ANDAMENTO
-        return self.situacao
+        return Situacao.AGENDADA
