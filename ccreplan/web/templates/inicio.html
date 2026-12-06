@@ -4,7 +4,6 @@
   <div>
     <section>
       <h1>Programação dos próximos 3 dias</h1>
-      <p class="subtitulo">Passe o mouse sobre uma cirurgia para ver o paciente e a equipe.</p>
       {% for rotulo, dia in dias %}
       <div class="dia{% if loop.first %} hoje{% endif %}">
         <h2>{{ rotulo }} · {{ dia.strftime("%d/%m/%Y") }}</h2>
@@ -64,7 +63,6 @@
   <aside class="lateral">
     <section>
       <h1>Registrar ocorrência</h1>
-      <p class="subtitulo">O sistema identifica as cirurgias afetadas e sugere até 3 opções.</p>
       <form method="post" action="/ocorrencias" data-envio-sem-recarregar>
         <div class="campo">
           <label for="tipo">Tipo de ocorrência</label>

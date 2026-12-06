@@ -95,7 +95,8 @@ section {
   padding: 20px 22px;
   margin-bottom: 24px;
 }
-h1 { font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 4px; }
+h1 { font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 16px; }
+h1:has(+ .subtitulo) { margin-bottom: 4px; }
 h2 { font-size: 15px; margin: 0; }
 .subtitulo { margin: 0 0 18px; color: var(--texto-2); font-size: 14px; }
 
