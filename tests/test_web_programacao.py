@@ -105,3 +105,19 @@ def test_mudar_so_de_sala_nao_deixa_horario_riscado(cliente):
     }
     pagina = aplicar(cliente, "Realocar em outra sala", atraso)
     assert 'class="riscada"' not in secao(pagina, "Hoje · 11/10/2026", "Amanhã")
+
+
+def test_cirurgia_em_andamento_mostra_barra_de_progresso_e_tempo_restante(cliente):
+    # Relógio dos testes às 11:30: a Herniorrafia P.F.O. (11:00-12:00) está na metade.
+    hoje = secao(texto(cliente.get("/")), "Hoje · 11/10/2026", "Amanhã")
+    em_andamento = linha_de(hoje, "Herniorrafia P.F.O.")
+    assert 'role="progressbar"' in em_andamento
+    assert 'aria-valuenow="50"' in em_andamento
+    assert "faltam 30 min" in em_andamento
+
+
+def test_cirurgias_fora_de_andamento_nao_tem_barra_de_progresso(cliente):
+    hoje = secao(texto(cliente.get("/")), "Hoje · 11/10/2026", "Amanhã")
+    assert 'role="progressbar"' not in linha_de(hoje, "Colecistectomia M.A.A.")  # concluída
+    amanha = secao(texto(cliente.get("/")), "Amanhã · 12/10/2026", "Depois de amanhã")
+    assert 'role="progressbar"' not in amanha

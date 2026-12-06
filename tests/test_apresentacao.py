@@ -2,7 +2,8 @@
 
 import pytest
 
-from ccreplan.web.apresentacao import duracao
+from ccreplan.web.apresentacao import duracao, progresso
+from tests.construtor import Cenario, hora
 from tests.apoio_web import AUSENCIA_DO_ANESTESISTA, texto
 
 
@@ -33,3 +34,19 @@ def test_tempo_de_sala_afetado_aparece_formatado(cliente):
     substituir, adiar_120_min = "<strong>0 min</strong>", "<strong>2 h</strong>"
     assert f"Tempo de sala afetado: {substituir}" in pagina
     assert f"Tempo de sala afetado: {adiar_120_min}" in pagina
+
+
+@pytest.mark.parametrize(
+    ("agora", "percentual", "restante"),
+    [("08:00", 0, "1 h"), ("08:30", 50, "30 min"), ("08:45", 75, "15 min")],
+)
+def test_progresso_da_cirurgia_em_andamento(agora, percentual, restante):
+    cirurgia = Cenario().com_cirurgia("c1", "08:00").construir().cirurgia("c1")  # 08:00-09:00
+    andamento = progresso(cirurgia, hora(agora))
+    assert (andamento.percentual, andamento.restante) == (percentual, restante)
+
+
+@pytest.mark.parametrize("agora", ["07:59", "09:00", "10:00"])
+def test_sem_progresso_fora_do_horario_da_cirurgia(agora):
+    cirurgia = Cenario().com_cirurgia("c1", "08:00").construir().cirurgia("c1")
+    assert progresso(cirurgia, hora(agora)) is None
