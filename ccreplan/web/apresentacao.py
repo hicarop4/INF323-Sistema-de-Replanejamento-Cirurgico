@@ -175,6 +175,22 @@ def linhas_da_programacao(centro: CentroCirurgico, sala_id: str, dia: date) -> l
     return sorted(linhas, key=lambda linha: linha.inicio)
 
 
+@dataclass(frozen=True)
+class Andamento:
+    percentual: int
+    restante: str
+
+
+def progresso(cirurgia: Cirurgia, agora: datetime) -> Andamento | None:
+    """Quanto da cirurgia já passou, se ela está acontecendo agora."""
+    horario = cirurgia.horario
+    if not horario.inicio <= agora < horario.fim:
+        return None
+    decorrido = (agora - horario.inicio) / (horario.fim - horario.inicio)
+    faltam = int((horario.fim - agora).total_seconds() // 60)
+    return Andamento(int(decorrido * 100), duracao(faltam))
+
+
 def registrar_filtros(app) -> None:
     app.add_template_filter(hhmm)
     app.add_template_filter(data_hora)
@@ -184,5 +200,6 @@ def registrar_filtros(app) -> None:
     app.add_template_global(rotulo_cirurgia)
     app.add_template_global(detalhes_cirurgia)
     app.add_template_global(linhas_da_programacao)
+    app.add_template_global(progresso)
     app.add_template_global(nome_do_recurso)
     app.add_template_global(LETRAS, "LETRAS")

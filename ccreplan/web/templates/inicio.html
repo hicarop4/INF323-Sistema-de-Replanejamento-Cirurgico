@@ -17,7 +17,14 @@
             <div class="cirurgias">
               {% for linha in linhas %}
               <div {% if linha.riscada %}class="riscada" {% else %}data-estado="{{ linha.cirurgia.situacao.name }}" {% endif %}title="{{ detalhes_cirurgia(centro, linha.cirurgia) }}">{{ linha.horario }} {{ rotulo_cirurgia(centro, linha.cirurgia) }}
-                <span class="situacao">({{ linha.situacao }})</span></div>
+                <span class="situacao">({{ linha.situacao }})</span>
+                {%- set andamento = none if linha.riscada else progresso(linha.cirurgia, agora) %}
+                {%- if andamento %}
+                <span class="andamento">
+                  <span class="progresso" role="progressbar" aria-label="Progresso da cirurgia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ andamento.percentual }}" data-inicio="{{ linha.cirurgia.horario.inicio.isoformat() }}" data-fim="{{ linha.cirurgia.horario.fim.isoformat() }}"><span style="width: {{ andamento.percentual }}%"></span></span>
+                  <span class="restante">faltam {{ andamento.restante }}</span>
+                </span>
+                {%- endif %}</div>
               {% endfor %}
             </div>
             {% else %}
@@ -119,6 +126,23 @@
           };
           tipo.addEventListener("change", filtrar);
           filtrar();
+        })();
+
+        // Atualiza as barras de progresso a cada 30 s, sem recarregar a página.
+        (() => {
+          const formatar = (minutos) => {
+            const horas = Math.floor(minutos / 60), resto = minutos % 60;
+            return [horas ? `${horas} h` : "", resto ? `${resto} min` : ""].filter(Boolean).join(" ") || "0 min";
+          };
+          const atualizar = () => document.querySelectorAll(".progresso").forEach((barra) => {
+            const inicio = Date.parse(barra.dataset.inicio), fim = Date.parse(barra.dataset.fim);
+            const agora = Date.now();
+            const percentual = Math.min(100, Math.max(0, ((agora - inicio) / (fim - inicio)) * 100));
+            barra.firstElementChild.style.width = `${percentual}%`;
+            barra.setAttribute("aria-valuenow", Math.floor(percentual));
+            barra.nextElementSibling.textContent = `faltam ${formatar(Math.max(0, Math.floor((fim - agora) / 60000)))}`;
+          });
+          setInterval(atualizar, 30000);
         })();
       </script>
     </section>

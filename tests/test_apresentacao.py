@@ -3,8 +3,8 @@
 import pytest
 
 from ccreplan.web.apresentacao import duracao, progresso
-from tests.construtor import Cenario, hora
 from tests.apoio_web import AUSENCIA_DO_ANESTESISTA, texto
+from tests.construtor import Cenario, hora
 
 
 @pytest.mark.parametrize(

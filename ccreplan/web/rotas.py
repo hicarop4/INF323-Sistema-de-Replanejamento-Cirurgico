@@ -87,6 +87,7 @@ def inicio():
         tipos=TipoOcorrencia,
         recursos=recursos_por_tipo(clinica.centro),
         dias=proximos_dias(_agora().date()),
+        agora=_agora(),
         inicio_padrao=_agora().strftime(FORMATO_CAMPO),
         fim_padrao=(_agora() + PERIODO_PADRAO).strftime(FORMATO_CAMPO),
     )

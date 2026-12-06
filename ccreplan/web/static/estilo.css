@@ -129,13 +129,21 @@ h2 { font-size: 15px; margin: 0; }
   cursor: help;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
-.cirurgias > div:hover { border-color: var(--borda-forte); }
+.cirurgias > div:hover { background: var(--verde-claro); border-color: var(--verde-medio); }
 .cirurgias > div[data-estado="EM_ANDAMENTO"] { border-left-color: var(--verde-medio); background: var(--verde-claro); }
 .cirurgias > div[data-estado="CONCLUIDA"] { color: var(--texto-3); border-left-color: var(--borda); }
 .situacao { font-size: 12px; color: var(--texto-3); white-space: nowrap; }
 .cirurgias > div[data-estado="EM_ANDAMENTO"] .situacao { color: var(--verde-escuro); font-weight: 600; }
 .riscada { text-decoration: line-through; color: var(--texto-3); }
 .cirurgias > div.riscada { border-left-color: var(--borda); background: transparent; border-style: dashed; }
+.cirurgias > div.riscada:hover { background: var(--superficie-2); border-color: var(--borda-forte); }
+.cirurgias > div[data-estado="EM_ANDAMENTO"]:hover { background: #e0f2e6; }
+
+/* Cirurgia em andamento: quanto já passou e quanto falta. */
+.andamento { flex-basis: 100%; display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.progresso { flex: 1; height: 4px; border-radius: 999px; background: #d6ecdd; overflow: hidden; }
+.progresso > span { display: block; height: 100%; border-radius: inherit; background: var(--verde-escuro); transition: width 600ms ease; }
+.restante { font-size: 12px; color: var(--verde-escuro); white-space: nowrap; text-decoration: none; }
 
 /* ---------- Formulários ---------- */
 .campo { display: grid; gap: 6px; margin-bottom: 14px; }
