@@ -66,9 +66,14 @@ jobs:
       - name: Disparar o deploy do commit testado
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          URL: ${{ vars.URL_PRODUCAO }}
         run: |
           if [ -z "$HOOK" ]; then
-            echo "::error::Configure o secret RENDER_DEPLOY_HOOK_URL (Settings > Secrets and variables > Actions)."
+            echo "::error::Configure o secret RENDER_DEPLOY_HOOK_URL (Settings > Secrets and variables > Actions > Secrets)."
+            exit 1
+          fi
+          if [ -z "$URL" ]; then
+            echo "::error::Configure a variável URL_PRODUCAO (Settings > Secrets and variables > Actions > Variables)."
             exit 1
           fi
           curl -fsS -X POST "${HOOK}&ref=${GITHUB_SHA}"
