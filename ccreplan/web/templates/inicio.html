@@ -89,11 +89,11 @@
           <div class="periodo">
             <div class="campo">
               <label for="inicio">Início</label>
-              <input id="inicio" name="inicio" type="datetime-local" value="{{ inicio_padrao }}">
+              <input id="inicio" name="inicio" type="text" value="{{ inicio_padrao }}" inputmode="numeric" placeholder="dd/mm/aaaa hh:mm" pattern="\d{2}/\d{2}/\d{4} \d{2}:\d{2}" maxlength="16" autocomplete="off" required>
             </div>
             <div class="campo">
               <label for="fim">Fim</label>
-              <input id="fim" name="fim" type="datetime-local" value="{{ fim_padrao }}">
+              <input id="fim" name="fim" type="text" value="{{ fim_padrao }}" inputmode="numeric" placeholder="dd/mm/aaaa hh:mm" pattern="\d{2}/\d{2}/\d{4} \d{2}:\d{2}" maxlength="16" autocomplete="off" required>
             </div>
           </div>
         </fieldset>
@@ -124,6 +124,13 @@
           tipo.addEventListener("change", filtrar);
           filtrar();
         })();
+
+        // Período em dd/mm/aaaa hh:mm: coloca "/", espaço e ":" enquanto se digita.
+        document.querySelectorAll("#inicio, #fim").forEach((campo) => campo.addEventListener("input", () => {
+          const d = campo.value.replace(/\D/g, "").slice(0, 12);
+          campo.value = [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean).join("/")
+            + (d.length > 8 ? " " + [d.slice(8, 10), d.slice(10, 12)].filter(Boolean).join(":") : "");
+        }));
 
         // Atualiza as barras de progresso a cada 30 s, sem recarregar a página.
         (() => {

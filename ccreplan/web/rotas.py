@@ -28,7 +28,7 @@ from ccreplan.web.apresentacao import (
 
 rotas = Blueprint("rotas", __name__)
 PERIODO_PADRAO = timedelta(hours=2)
-FORMATO_CAMPO = "%Y-%m-%dT%H:%M"
+FORMATO_CAMPO = "%d/%m/%Y %H:%M"
 
 
 def _clinica():
