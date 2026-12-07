@@ -41,6 +41,9 @@ def test_periodo_afetado_em_inicio_e_fim_e_descricao_opcional(cliente):
     assert 'placeholder="dd/mm/aaaa hh:mm"' in pagina
     assert 'aria-label="Abrir calendário do início"' in pagina
     assert 'aria-label="Abrir calendário do fim"' in pagina
+    # calendário próprio em português, sem o seletor nativo (em inglês, cores do navegador)
+    assert 'type="datetime-local"' not in pagina
+    assert "calendario.js" in pagina
     assert "Descrição (opcional)" in pagina
 
 
