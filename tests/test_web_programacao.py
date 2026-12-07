@@ -48,8 +48,8 @@ def test_acao_cancelar_realoca_o_possivel_e_cancela_o_restante(tmp_path):
     cancelar = {
         "tipo": "SALA_INDISPONIVEL",
         "recurso": "S1",
-        "inicio": "2026-10-11T11:30",
-        "fim": "2026-12-10T19:00",
+        "inicio": "11/10/2026 11:30",
+        "fim": "10/12/2026 19:00",
         "acao": "cancelar",
     }
 
@@ -91,8 +91,8 @@ def test_mudar_so_de_sala_nao_deixa_horario_riscado(cliente):
         **AUSENCIA_DO_ANESTESISTA,
         "tipo": "ATRASO_CIRURGIA",
         "recurso": "c5",
-        "inicio": "2026-10-11T12:50",
-        "fim": "2026-10-11T13:30",
+        "inicio": "11/10/2026 12:50",
+        "fim": "11/10/2026 13:30",
     }
     pagina = aplicar(cliente, "Realocar em outra sala", atraso)
     assert 'class="riscada"' not in secao(pagina, "Hoje · 11/10/2026", "Amanhã")

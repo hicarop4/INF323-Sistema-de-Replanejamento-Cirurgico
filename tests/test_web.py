@@ -113,7 +113,7 @@ def test_hover_da_programacao_mostra_paciente_e_equipe(cliente):
 def test_periodo_afetado_pode_durar_dias_ou_meses(cliente):
     licenca = {
         **AUSENCIA_DO_ANESTESISTA,
-        "fim": "2026-11-15T18:00",
+        "fim": "15/11/2026 18:00",
         "descricao": "Licença",
     }
     pagina = texto(cliente.post("/ocorrencias", data=licenca, follow_redirects=True))
@@ -125,7 +125,7 @@ def test_por_padrao_a_programacao_e_o_periodo_sao_de_hoje(tmp_path, monkeypatch)
     monkeypatch.setenv("CCREPLAN_BANCO", str(tmp_path / "padrao.sqlite3"))
     hoje = date.today()
     pagina = texto(create_app().test_client().get("/"))
-    assert f'name="inicio" type="datetime-local" value="{hoje.isoformat()}T' in pagina
+    assert f'name="inicio" type="text" value="{hoje.strftime("%d/%m/%Y")} ' in pagina
     assert f"Hoje · {hoje.strftime('%d/%m/%Y')}" in pagina
 
 
@@ -180,8 +180,8 @@ def test_replanejamento_funciona_para_cirurgias_de_outro_dia(cliente):
         **AUSENCIA_DO_ANESTESISTA,
         "tipo": "SALA_INDISPONIVEL",
         "recurso": "S2",
-        "inicio": "2026-10-12T07:00",
-        "fim": "2026-10-12T12:00",
+        "inicio": "12/10/2026 07:00",
+        "fim": "12/10/2026 12:00",
     }
     pagina = texto(
         cliente.post("/ocorrencias", data=sala_amanha, follow_redirects=True)

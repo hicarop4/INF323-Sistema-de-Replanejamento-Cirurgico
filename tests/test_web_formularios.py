@@ -23,7 +23,9 @@ from tests.apoio_web import (
         {"inicio": ""},
         {"fim": "abc"},
         {"fim": "13:30"},
-        {"inicio": "2026-10-12T08:00", "fim": "2026-10-11T13:30"},
+        {"inicio": "2026-10-11T11:30"},  # só o formato brasileiro é aceito
+        {"fim": "31/02/2026 10:00"},  # data que não existe
+        {"inicio": "12/10/2026 08:00", "fim": "11/10/2026 13:30"},
     ],
 )
 def test_formulario_incompleto_avisa_o_funcionario(cliente, periodo):
@@ -34,8 +36,9 @@ def test_formulario_incompleto_avisa_o_funcionario(cliente, periodo):
 
 def test_periodo_afetado_em_inicio_e_fim_e_descricao_opcional(cliente):
     pagina = texto(cliente.get("/"))
-    assert 'name="inicio" type="datetime-local" value="2026-10-11T11:30"' in pagina
-    assert 'name="fim" type="datetime-local" value="2026-10-11T13:30"' in pagina
+    assert 'name="inicio" type="text" value="11/10/2026 11:30"' in pagina
+    assert 'name="fim" type="text" value="11/10/2026 13:30"' in pagina
+    assert 'placeholder="dd/mm/aaaa hh:mm"' in pagina
     assert "Descrição (opcional)" in pagina
 
 

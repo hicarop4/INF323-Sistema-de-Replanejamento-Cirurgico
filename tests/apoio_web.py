@@ -15,8 +15,8 @@ JSON = {"Accept": "application/json"}
 AUSENCIA_DO_ANESTESISTA = {
     "tipo": "AUSENCIA_PROFISSIONAL",
     "recurso": "paulo",
-    "inicio": "2026-10-11T11:30",
-    "fim": "2026-10-11T13:30",
+    "inicio": "11/10/2026 11:30",
+    "fim": "11/10/2026 13:30",
     "acao": "adiar",
     "descricao": "Atestado médico",
 }
