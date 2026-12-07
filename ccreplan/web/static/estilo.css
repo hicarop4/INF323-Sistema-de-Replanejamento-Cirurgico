@@ -286,6 +286,7 @@ tr:last-child td { border-bottom: 0; }
   background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: var(--raio); box-shadow: var(--sombra);
 }
 .calendario-popup button { min-height: 0; padding: 0; font-weight: 500; border-color: transparent; background: none; }
+.calendario-popup.acima { top: auto; bottom: calc(100% + 6px); }
 .cal-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .cal-topo strong { color: var(--verde-texto); font-size: 14px; }
 .cal-topo strong::first-letter { text-transform: uppercase; }

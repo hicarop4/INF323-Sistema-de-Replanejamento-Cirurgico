@@ -99,6 +99,10 @@
 
     desenhar();
     grupo.append(popup);
+    // Sem espaço embaixo (o formulário fica no fim da página): abre para cima, para o horário não sumir.
+    const caixa = popup.getBoundingClientRect();
+    if (caixa.bottom > innerHeight && grupo.getBoundingClientRect().top > caixa.height) popup.classList.add("acima");
+    popup.scrollIntoView({ block: "nearest" });
     botao.setAttribute("aria-expanded", "true");
     aberto = { grupo, popup, botao };
   };
