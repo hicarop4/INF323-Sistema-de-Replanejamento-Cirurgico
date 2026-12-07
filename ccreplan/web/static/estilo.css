@@ -275,8 +275,28 @@ tr:last-child td { border-bottom: 0; }
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
 
-/* Campo de data em dd/mm/aaaa hh:mm com botão que abre o calendário do navegador */
+/* Campo de data em dd/mm/aaaa hh:mm com calendário próprio (em português, nas cores do projeto) */
 .com-calendario { position: relative; display: flex; gap: 6px; }
-.com-calendario input[type="text"] { flex: 1; min-width: 0; }
-.com-calendario .seletor { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
-.com-calendario .calendario { padding: 0 10px; cursor: pointer; }
+.com-calendario input { flex: 1; min-width: 0; }
+.com-calendario .calendario { display: grid; place-items: center; padding: 0 11px; min-height: 40px; color: var(--verde-escuro); }
+.com-calendario .calendario svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.com-calendario .calendario[aria-expanded="true"] { background: var(--verde-claro); border-color: var(--verde-medio); }
+.calendario-popup {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; width: 292px; padding: 12px;
+  background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: var(--raio); box-shadow: var(--sombra);
+}
+.calendario-popup button { min-height: 0; padding: 0; font-weight: 500; border-color: transparent; background: none; }
+.cal-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-topo strong { color: var(--verde-texto); font-size: 14px; }
+.cal-topo strong::first-letter { text-transform: uppercase; }
+.cal-topo button { width: 32px; height: 32px; font-size: 18px; color: var(--verde-escuro); }
+.cal-topo button:hover, .cal-dias button:hover { background: var(--verde-claro); }
+.cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.cal-dias abbr { font-size: 11.5px; font-weight: 600; color: var(--texto-3); text-decoration: none; padding: 4px 0; }
+.cal-dias button { height: 34px; font-size: 13.5px; color: var(--texto); }
+.cal-dias button.hoje { border-color: var(--verde-medio); }
+.cal-dias button.escolhido { background: var(--verde-pastel); color: var(--verde-texto); font-weight: 700; }
+.cal-rodape { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--borda); font-size: 13px; color: var(--texto-2); }
+.cal-rodape select { width: auto; min-height: 32px; padding: 4px 6px; font-size: 13.5px; }
+.cal-rodape button.primario { margin-left: auto; padding: 0 12px; min-height: 32px; font-weight: 600;
+  background: var(--verde-pastel); border-color: var(--verde-medio); }
