@@ -40,15 +40,18 @@ def test_metodo_longo_do_ruff_vira_ocorrencia_com_nome_da_funcao(tmp_path):
 
 
 def test_cada_regra_do_ruff_corresponde_a_um_smell(tmp_path):
-    assert ocorrencias_do_ruff(relatorio_ruff(tmp_path, "PLR0913"), tmp_path)[0].smell == (
-        "Método com Muitos Parâmetros"
-    )
+    assert ocorrencias_do_ruff(relatorio_ruff(tmp_path, "PLR0913"), tmp_path)[
+        0
+    ].smell == ("Método com Muitos Parâmetros")
 
 
 def test_classe_grande_usa_o_nome_da_classe(tmp_path):
     relatorio = relatorio_ruff(tmp_path, "PLR0904", "class CentroCirurgico:")
     (ocorrencia,) = ocorrencias_do_ruff(relatorio, tmp_path)
-    assert ocorrencia.titulo == "[Classe Grande] tests/test_x.py::CentroCirurgico (PLR0904)"
+    assert (
+        ocorrencia.titulo
+        == "[Classe Grande] tests/test_x.py::CentroCirurgico (PLR0904)"
+    )
 
 
 def test_regras_fora_dos_smells_escolhidos_sao_ignoradas(tmp_path):
@@ -59,7 +62,10 @@ def test_codigo_duplicado_do_pylint_agrupa_por_par_de_arquivos():
     mensagem = {"message-id": "R0801", "message": DUPLICADO, "path": "tests/test_c.py"}
     outra = {"message-id": "R0801", "message": DUPLICADO.replace("[10:16]", "[40:46]")}
     (ocorrencia,) = ocorrencias_do_pylint([mensagem, outra, {"message-id": "C0301"}])
-    assert ocorrencia.titulo == "[Código Duplicado] tests/test_a.py e tests/test_b.py (R0801)"
+    assert (
+        ocorrencia.titulo
+        == "[Código Duplicado] tests/test_a.py e tests/test_b.py (R0801)"
+    )
     assert ocorrencia.arquivo == "tests/test_a.py"
     assert ocorrencia.linha == 21
     assert "cenario.com_cirurgia('c1')" in ocorrencia.detalhe
@@ -93,7 +99,9 @@ class GitHubFalso:
 
 def test_cria_uma_issue_por_ocorrencia_nova(tmp_path):
     ocorrencias = ocorrencias_do_ruff(relatorio_ruff(tmp_path, "PLR0915"), tmp_path)
-    ocorrencias += ocorrencias_do_pylint([{"message-id": "R0801", "message": DUPLICADO}])
+    ocorrencias += ocorrencias_do_pylint(
+        [{"message-id": "R0801", "message": DUPLICADO}]
+    )
     github = GitHubFalso()
     publicar(ocorrencias, github, CONTEXTO)
     assert github.rotulo_criado

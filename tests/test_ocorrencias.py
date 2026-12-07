@@ -4,7 +4,7 @@ from ccreplan.dominio.modelos import Situacao
 from ccreplan.dominio.regras import Validador
 from ccreplan.replanejamento.ocorrencias import Ocorrencia, TipoOcorrencia, analisar
 from ccreplan.replanejamento.opcoes import gerar_opcoes
-from tests.construtor import Cenario, intervalo
+from tests.construtor import Cenario, atraso_da_primeira_cirurgia, intervalo
 
 OUTRA_EQUIPE = ("cir2", "anest2", "enf2")
 
@@ -53,14 +53,7 @@ def test_paciente_indisponivel():
 
 
 def test_atraso_afeta_a_cirurgia_seguinte_da_sala_e_nao_a_propria():
-    cenario = (
-        Cenario()
-        .com_cirurgia("c1", "08:00")
-        .com_cirurgia("c2", "09:30", equipe=OUTRA_EQUIPE)
-    )
-    atraso = Ocorrencia(
-        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("09:00", "09:20")
-    )
+    cenario, atraso = atraso_da_primeira_cirurgia()
     assert afetadas(cenario, atraso) == ["c2"]
 
 

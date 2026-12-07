@@ -5,7 +5,6 @@ from datetime import timedelta
 
 from ccreplan.dominio.modelos import (
     Funcao,
-    RequisitoEspecialidade,
     Situacao,
     TipoRecurso,
 )
@@ -20,7 +19,7 @@ from ccreplan.replanejamento.opcoes import (
     SubstituirProfissional,
     gerar_opcoes,
 )
-from tests.construtor import Cenario, hora, intervalo
+from tests.construtor import Cenario, atraso_da_primeira_cirurgia, hora, intervalo
 
 OUTRA_EQUIPE = ("cir2", "anest2", "enf2")
 DIA_TODO = intervalo("07:00", "19:00")
@@ -28,14 +27,7 @@ DIA_TODO = intervalo("07:00", "19:00")
 
 def analise_de_atraso():
     """A cirurgia anterior atrasa e a seguinte precisa mudar."""
-    cenario = (
-        Cenario()
-        .com_cirurgia("c1", "08:00")
-        .com_cirurgia("c2", "09:30", equipe=OUTRA_EQUIPE)
-    )
-    atraso = Ocorrencia(
-        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("09:00", "09:20")
-    )
+    cenario, atraso = atraso_da_primeira_cirurgia()
     return analisar(atraso, cenario.construir())
 
 
@@ -134,20 +126,8 @@ def test_substituir_profissional_e_a_opcao_de_menor_impacto_na_ausencia():
 
 
 def test_substituicao_considera_especialista_exigido_pelo_procedimento():
-    cenario = Cenario()
-    procedimento = cenario.procedimentos["colecistectomia"]
-    cenario.com_procedimento(
-        replace(
-            procedimento,
-            especialidades_exigidas=(
-                RequisitoEspecialidade(
-                    (
-                        (Funcao.CIRURGIAO, "ortopedia"),
-                        (Funcao.CIRURGIAO, "neurocirurgia"),
-                    )
-                ),
-            ),
-        )
+    cenario = Cenario().exigir_especialidade(
+        (Funcao.CIRURGIAO, "ortopedia"), (Funcao.CIRURGIAO, "neurocirurgia")
     )
     cenario.com_especialidade("cir1", "cirurgia geral")
     cenario.com_especialidade("cir2", "neurocirurgia")
@@ -218,7 +198,9 @@ def test_mudar_de_sala_e_adiar_para_outro_dia_juntos():
     assert "Realocar em outra sala" not in descricoes
     assert "Adiar para outro dia" not in descricoes
 
-    (movimento,) = por_descricao(opcoes, "Mudar de sala e adiar para outro dia").movimentos
+    (movimento,) = por_descricao(
+        opcoes, "Mudar de sala e adiar para outro dia"
+    ).movimentos
     assert (movimento.nova.sala_id, movimento.nova.horario) == ("S2", AMANHA_AS_8)
 
 
@@ -295,14 +277,7 @@ def test_acao_cancelar_usa_o_plano_misto():
 
 
 def test_plano_misto_cancela_apenas_as_cirurgias_sem_solucao():
-    cenario = Cenario()
-    procedimento = cenario.procedimentos["colecistectomia"]
-    cenario.com_procedimento(
-        replace(procedimento, id="flexivel", salas_permitidas=frozenset({"S1", "S2"}))
-    )
-    cenario.com_procedimento(
-        replace(procedimento, id="somente-s1", salas_permitidas=frozenset({"S1"}))
-    )
+    cenario = Cenario().com_procedimentos_flexivel_e_so_na_s1()
     cenario.com_cirurgia("c1", "08:00", procedimento="flexivel")
     cenario.com_cirurgia("c2", "10:00", procedimento="somente-s1", equipe=OUTRA_EQUIPE)
     cenario.com_cirurgia("c3", "12:00", sala="S2", procedimento="flexivel")

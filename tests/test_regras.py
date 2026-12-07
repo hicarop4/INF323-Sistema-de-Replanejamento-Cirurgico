@@ -100,16 +100,7 @@ def test_procedimento_rejeita_perfil_repetido_em_requisitos_separados():
 
 
 def test_especialista_exigido_pelo_procedimento_atende_a_regra():
-    cenario = Cenario()
-    procedimento = cenario.procedimentos["colecistectomia"]
-    cenario.com_procedimento(
-        replace(
-            procedimento,
-            especialidades_exigidas=(
-                RequisitoEspecialidade(((Funcao.CIRURGIAO, "ortopedia"),)),
-            ),
-        )
-    )
+    cenario = Cenario().exigir_especialidade((Funcao.CIRURGIAO, "ortopedia"))
     cenario.com_especialidade("cir1", "Ortopedia")
     cenario.com_cirurgia("c1")
 
@@ -143,20 +134,8 @@ def test_profissional_da_funcao_correta_mas_especialidade_errada_e_rejeitado():
 
 
 def test_requisito_com_alternativas_aceita_qualquer_uma_delas():
-    cenario = Cenario()
-    procedimento = cenario.procedimentos["colecistectomia"]
-    cenario.com_procedimento(
-        replace(
-            procedimento,
-            especialidades_exigidas=(
-                RequisitoEspecialidade(
-                    (
-                        (Funcao.CIRURGIAO, "ortopedia"),
-                        (Funcao.CIRURGIAO, "neurocirurgia"),
-                    )
-                ),
-            ),
-        )
+    cenario = Cenario().exigir_especialidade(
+        (Funcao.CIRURGIAO, "ortopedia"), (Funcao.CIRURGIAO, "neurocirurgia")
     )
     cenario.com_especialidade("cir1", "neurocirurgia")
     cenario.com_cirurgia("c1")

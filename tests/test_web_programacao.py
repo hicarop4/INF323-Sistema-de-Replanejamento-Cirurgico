@@ -1,7 +1,5 @@
 """Programação: cirurgias canceladas e o horário original das adiadas aparecem riscados."""
 
-from dataclasses import replace
-
 from ccreplan.dados_exemplo import centro_de_exemplo
 from ccreplan.persistencia import BancoDeDados
 from ccreplan.web.app import create_app
@@ -34,14 +32,7 @@ def linha_de(secao_do_dia, rotulo):
 
 
 def test_acao_cancelar_realoca_o_possivel_e_cancela_o_restante(tmp_path):
-    cenario = Cenario()
-    procedimento = cenario.procedimentos["colecistectomia"]
-    cenario.com_procedimento(
-        replace(procedimento, id="flexivel", salas_permitidas=frozenset({"S1", "S2"}))
-    )
-    cenario.com_procedimento(
-        replace(procedimento, id="somente-s1", salas_permitidas=frozenset({"S1"}))
-    )
+    cenario = Cenario().com_procedimentos_flexivel_e_so_na_s1()
     cenario.com_cirurgia("c1", "13:00", procedimento="flexivel")
     cenario.com_cirurgia(
         "c2", "15:00", procedimento="somente-s1", equipe=("cir2", "anest2", "enf2")
@@ -118,6 +109,8 @@ def test_cirurgia_em_andamento_mostra_barra_de_progresso_e_tempo_restante(client
 
 def test_cirurgias_fora_de_andamento_nao_tem_barra_de_progresso(cliente):
     hoje = secao(texto(cliente.get("/")), "Hoje · 11/10/2026", "Amanhã")
-    assert 'role="progressbar"' not in linha_de(hoje, "Colecistectomia M.A.A.")  # concluída
+    assert 'role="progressbar"' not in linha_de(
+        hoje, "Colecistectomia M.A.A."
+    )  # concluída
     amanha = secao(texto(cliente.get("/")), "Amanhã · 12/10/2026", "Depois de amanhã")
     assert 'role="progressbar"' not in amanha

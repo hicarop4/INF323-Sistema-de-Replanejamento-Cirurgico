@@ -12,12 +12,14 @@ from ccreplan.dominio.modelos import (
     Paciente,
     Procedimento,
     Profissional,
+    RequisitoEspecialidade,
     Sala,
     Situacao,
     TipoRecurso,
     Turno,
 )
 from ccreplan.dominio.tempo import Intervalo
+from ccreplan.replanejamento.ocorrencias import Ocorrencia, TipoOcorrencia
 
 DIA = datetime(2026, 10, 11)
 EQUIPE_PADRAO = ("cir1", "anest1", "enf1")
@@ -117,6 +119,23 @@ class Cenario:
         self.procedimentos[procedimento.id] = procedimento
         return self
 
+    def exigir_especialidade(self, *alternativas, quantidade: int = 1) -> "Cenario":
+        """Acrescenta um requisito de especialidade (uma das alternativas) à colecistectomia."""
+        base = self.procedimentos["colecistectomia"]
+        requisito = RequisitoEspecialidade(tuple(alternativas), quantidade=quantidade)
+        exigidas = (*base.especialidades_exigidas, requisito)
+        return self.com_procedimento(replace(base, especialidades_exigidas=exigidas))
+
+    def com_procedimentos_flexivel_e_so_na_s1(self) -> "Cenario":
+        """O procedimento 'flexivel' cabe na S1 e na S2; o 'somente-s1' só cabe na S1."""
+        base = self.procedimentos["colecistectomia"]
+        self.com_procedimento(
+            replace(base, id="flexivel", salas_permitidas=frozenset({"S1", "S2"}))
+        )
+        return self.com_procedimento(
+            replace(base, id="somente-s1", salas_permitidas=frozenset({"S1"}))
+        )
+
     def indisponivel(
         self, tipo: TipoRecurso, rid: str, periodo: Intervalo, quantidade: int = 1
     ):
@@ -139,3 +158,15 @@ class Cenario:
         )
         bloqueios = Indisponibilidades(tuple(self.indisponibilidades))
         return CentroCirurgico(cadastros, tuple(self.cirurgias), bloqueios)
+
+
+def atraso_da_primeira_cirurgia() -> tuple[Cenario, Ocorrencia]:
+    """A c1 atrasa 20 min e a c2, de outra equipe, estava marcada logo depois na mesma sala."""
+    cenario = (
+        Cenario()
+        .com_cirurgia("c1", "08:00")
+        .com_cirurgia("c2", "09:30", equipe=("cir2", "anest2", "enf2"))
+    )
+    return cenario, Ocorrencia(
+        TipoOcorrencia.ATRASO_CIRURGIA, "c1", intervalo("09:00", "09:20")
+    )

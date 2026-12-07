@@ -41,7 +41,9 @@ def test_tempo_de_sala_afetado_aparece_formatado(cliente):
     [("08:00", 0, "1 h"), ("08:30", 50, "30 min"), ("08:45", 75, "15 min")],
 )
 def test_progresso_da_cirurgia_em_andamento(agora, percentual, restante):
-    cirurgia = Cenario().com_cirurgia("c1", "08:00").construir().cirurgia("c1")  # 08:00-09:00
+    cirurgia = (
+        Cenario().com_cirurgia("c1", "08:00").construir().cirurgia("c1")
+    )  # 08:00-09:00
     andamento = progresso(cirurgia, hora(agora))
     assert (andamento.percentual, andamento.restante) == (percentual, restante)
 
