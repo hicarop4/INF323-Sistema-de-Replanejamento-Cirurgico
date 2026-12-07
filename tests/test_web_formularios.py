@@ -39,6 +39,8 @@ def test_periodo_afetado_em_inicio_e_fim_e_descricao_opcional(cliente):
     assert 'name="inicio" type="text" value="11/10/2026 11:30"' in pagina
     assert 'name="fim" type="text" value="11/10/2026 13:30"' in pagina
     assert 'placeholder="dd/mm/aaaa hh:mm"' in pagina
+    assert 'aria-label="Abrir calendário do início"' in pagina
+    assert 'aria-label="Abrir calendário do fim"' in pagina
     assert "Descrição (opcional)" in pagina
 
 
