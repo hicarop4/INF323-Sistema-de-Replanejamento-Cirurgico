@@ -2,7 +2,7 @@
 
 
 def resumo_da_cirurgia(paciente, procedimento, sala, inicio, fim):
-    return f"{inicio}-{fim} {sala}: {procedimento} de {paciente}"
+    return f"{inicio}-{fim} {sala}: {procedimento} d {paciente}"
 
 
 def aviso_de_atraso(paciente, procedimento, sala, inicio, atraso, motivo, responsavel):
