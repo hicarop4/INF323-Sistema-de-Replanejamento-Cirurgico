@@ -49,8 +49,10 @@
 
     const escolhida = () => ler(campo.value) || inicial;
     const horario = () => [popup.querySelector("[data-hora]").value, popup.querySelector("[data-minuto]").value];
-    const opcoes = (n, atual) =>
-      Array.from({ length: n }, (_, i) => `<option${i === atual ? " selected" : ""}>${dois(i)}</option>`).join("");
+    // Hora de 1 em 1 e minuto de 5 em 5; um minuto quebrado (ex.: 41) marca o múltiplo de 5 abaixo (40).
+    const opcoes = (total, passo, atual) =>
+      Array.from({ length: total / passo }, (_, i) => i * passo)
+        .map((v) => `<option${v === atual - (atual % passo) ? " selected" : ""}>${dois(v)}</option>`).join("");
 
     const desenhar = () => {
       const sel = escolhida(), hoje = new Date();
@@ -70,9 +72,9 @@
         <div class="cal-dias">${SEMANA.map((d) => `<abbr>${d}</abbr>`).join("")}${dias}</div>
         <div class="cal-rodape">
           <span>Horário</span>
-          <select data-hora aria-label="Hora">${opcoes(24, sel.getHours())}</select>
+          <select data-hora aria-label="Hora">${opcoes(24, 1, sel.getHours())}</select>
           <span>:</span>
-          <select data-minuto aria-label="Minuto">${opcoes(60, sel.getMinutes())}</select>
+          <select data-minuto aria-label="Minuto">${opcoes(60, 5, sel.getMinutes())}</select>
           <button type="button" class="primario" data-pronto>Pronto</button>
         </div>`;
     };
