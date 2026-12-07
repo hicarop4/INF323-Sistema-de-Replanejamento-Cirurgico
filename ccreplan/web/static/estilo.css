@@ -274,3 +274,9 @@ tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Campo de data em dd/mm/aaaa hh:mm com botão que abre o calendário do navegador */
+.com-calendario { position: relative; display: flex; gap: 6px; }
+.com-calendario input[type="text"] { flex: 1; min-width: 0; }
+.com-calendario .seletor { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.com-calendario .calendario { padding: 0 10px; cursor: pointer; }

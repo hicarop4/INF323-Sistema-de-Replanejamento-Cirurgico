@@ -87,14 +87,16 @@
         <fieldset>
           <legend>Período afetado</legend>
           <div class="periodo">
+            {% for campo, rotulo, valor in [("inicio", "Início", inicio_padrao), ("fim", "Fim", fim_padrao)] %}
             <div class="campo">
-              <label for="inicio">Início</label>
-              <input id="inicio" name="inicio" type="text" value="{{ inicio_padrao }}" inputmode="numeric" placeholder="dd/mm/aaaa hh:mm" pattern="\d{2}/\d{2}/\d{4} \d{2}:\d{2}" maxlength="16" autocomplete="off" required>
+              <label for="{{ campo }}">{{ rotulo }}</label>
+              <div class="com-calendario">
+                <input id="{{ campo }}" name="{{ campo }}" type="text" value="{{ valor }}" inputmode="numeric" placeholder="dd/mm/aaaa hh:mm" pattern="\d{2}/\d{2}/\d{4} \d{2}:\d{2}" maxlength="16" autocomplete="off" required>
+                <input type="datetime-local" class="seletor" data-para="{{ campo }}" tabindex="-1" aria-hidden="true">
+                <button type="button" class="calendario" aria-label="Abrir calendário do {{ rotulo|lower }}">📅</button>
+              </div>
             </div>
-            <div class="campo">
-              <label for="fim">Fim</label>
-              <input id="fim" name="fim" type="text" value="{{ fim_padrao }}" inputmode="numeric" placeholder="dd/mm/aaaa hh:mm" pattern="\d{2}/\d{2}/\d{4} \d{2}:\d{2}" maxlength="16" autocomplete="off" required>
-            </div>
+            {% endfor %}
           </div>
         </fieldset>
         <div class="campo" id="campo-quantidade">
@@ -131,6 +133,20 @@
           campo.value = [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean).join("/")
             + (d.length > 8 ? " " + [d.slice(8, 10), d.slice(10, 12)].filter(Boolean).join(":") : "");
         }));
+
+        // O botão 📅 abre o calendário do navegador; a data escolhida volta para o campo em dd/mm/aaaa hh:mm.
+        document.querySelectorAll(".com-calendario").forEach((grupo) => {
+          const [campo, seletor] = grupo.querySelectorAll("input");
+          grupo.querySelector("button").addEventListener("click", () => {
+            const [, d, m, a, h] = campo.value.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2})$/) || [];
+            seletor.value = a ? `${a}-${m}-${d}T${h}` : "";
+            seletor.showPicker();
+          });
+          seletor.addEventListener("change", () => {
+            const [a, m, d, h] = seletor.value.split(/[-T]/);
+            if (h) campo.value = `${d}/${m}/${a} ${h}`;
+          });
+        });
 
         // Atualiza as barras de progresso a cada 30 s, sem recarregar a página.
         (() => {
