@@ -8,6 +8,6 @@ def resumo_da_cirurgia(paciente, procedimento, sala, inicio, fim, cirurgiao):
 def aviso_de_atraso(paciente, procedimento, sala, inicio, atraso, motivo, responsavel):
     return (
         f"{procedimento} de {paciente} ({sala}, {inicio}) atrasou {atraso} min: "
-        f"{motivo}."
+        f"{motivo}"
     )
 
